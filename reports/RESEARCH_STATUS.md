@@ -1,6 +1,15 @@
 # taishan 研究状态
 
-更新：2026-11-27（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
+更新：2026-11-27（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
+
+## 2026-11-27 晚：Step 0 关键路径拆解已完成并回读
+
+`step0-20261127-210434-first` 于 21:43 完整结束并独立复核，见[结果报告](2026-11-27-taishan-step0-critical-path/REVIEW.md)与[路线图](OPTIMIZATION_ROADMAP.md)。12 条 1000 输出请求（8 正式 + 4 预热）与 4 条短功能全部通过，6 对长请求输出 IDs 逐位一致，80 项证据、4 项部署源码 SHA、温控（最高 62°C/68°C）及清理核验通过（NPU 2 空闲、18082 释放、原服务停止、NPU 5 旁路保留）。
+
+核心实测饼图：
+- **Streaming Prefill（clean 19.31 / 19.94 s）**：真正计算（`gmm` + 非 MoE）不到 5%；**93%+ 耗在搬运与格式转换**——`h2d` **6.79 / 7.01 s (34.5%)**、`ascendc_kernel` **4.68 s (23%–24%)**、`post_rearrange_transpose` **4.65 / 4.67 s (23%–24%)**、`format_cast_nz_copy` **2.26 s (11%)**。
+- **Decode（clean 56.48 / 58.17 ms）**：CPU 纯计算 `max_tp` **15.14 / 16.45 ms (27%–28%)**（`gateup` 9.45/10.26 ms、`down` 4.78/5.25 ms、`quant` 仅 0.39 ms，Socket 1 `tp2` 尾延迟 ~1.15 ms）；回调桥接与调度 `sync − max_tp` **5.61 / 5.77 ms (10%)**；非回调段 **35.73 / 35.95 ms (62%–63%)**（含跨 token 4.5 ms）。CPU 从 `m=1` 起即处于关键路径，**每减少 1 次 miss 省 ~98 μs**；基线 0-miss 层仅 0.48%–1.03%，但回调内 Python observer 自身即耗 3.15–3.30 ms。
+- 据此明确下一步高收益切入点：① Prefill 融合转置/NZ + 独立流异步 H2D；② Decode 纯 C++ NPU Graph 回调 + 精简调度/归约 + 原生路由计数；③ ARM64 NEON MXFP4 多行核 + 融合 gate/up + NUMA 尾延迟；④ 基于 ~98 μs/miss 模型的 Strata 通用在线驻留。尚未启动下一轮远端改动。
 
 ## 2026-11-27 主线纠正：通用请求的在线驻留
 

@@ -2,7 +2,7 @@
 
 更新：2026-11-27（北京时间）。本目录记录鲲鹏 920 + Ascend 910B 上的 KTransformers（KT）与 SGLang 联合验证。各报告中的“当前”只代表记录时的状态；服务是否仍在运行需要另行核查。
 
-当前主线按用户要求改为[通用请求的在线专家驻留](2026-11-27-taishan-generic-residency/README.md)：不依赖同提示 profile，以当前 prefill 初始化、decode 在线成本准入及安全异步为方向。固定 f/r 仅归档机制证据，不再作为后续优化主线；新闭环尚未实现或运行。
+当前主线已更新为**面向 DeepSeek-V4-Flash 的源码级性能优化路线**（[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)）：已完成 **Step 0 关键路径耗时饼图诊断**（[REVIEW.md](2026-11-27-taishan-step0-critical-path/REVIEW.md)），实测拆清 Prefill（93%+ 耗在 H2D/AscendC/转置/NZ）与 Decode（CPU 纯计算 15.1–16.5 ms、回调桥接 5.6–5.8 ms、非回调 35.7–36.0 ms、每 miss 关键路径 ~98 μs）；下一步按数据推进 Prefill 流水线+融合转置、Decode C++ 回调底座、ARM64 MXFP4 多行核与[通用请求在线专家驻留（Strata 风格）](2026-11-27-taishan-generic-residency/README.md)。固定 f/r 仅归档为机制证据，不再作为优化主线。
 
 已完成[prefill驻留权重复用回读](2026-11-27-taishan-prefill-resident-reuse/REVIEW.md)：36正式/12预热及12诊断，280项证据和7源码SHA通过。相同固定集合直接复用prefill转换权重，省去30.35/30.77GiB末尾H2D；相对旧固定上传，TTFT少1.69/2.54秒，总耗时少3.62%/4.26%，两次加载均改善。8次全固定集合物理字节检查及输出IDs一致；NPU5任务和NUMA变化单列，清理通过，原生统计尚未启动。
 
@@ -26,14 +26,16 @@
 
 具体运行目录采用 `runs/<实验名>-YYYYMMDD-HHMMSS-<阶段或重试说明>/`，时间为北京时间、精确到秒，例如 `ep2-expert64-20261124-200221-graph-resume`。启动器会为缺少时分秒的 `--run-id` 自动补入启动时间，本地目录、远端目录和容器名统一使用生成后的标识。顶层报告目录保留日期与主题；已有历史运行及正在执行的运行保留原名，避免破坏证据引用与后台写入。
 
-1. [研究计划](RESEARCH_PLAN.md)：当前单模型双 NPU TP=2 目标、实验范围与验收门槛。
-2. [研究状态](RESEARCH_STATUS.md)：已完成、待验证及当前下一步；不代表服务器实时状态。
-3. [阶段成果](RESEARCH_OUTCOMES.md)：可核对的发布、部署和离线研究结果及其限制。
+1. [源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)：Step 0 诊断与方向 1–4 源码级贡献蓝图（含 `kt-kernel` / SGLang 落点）。
+2. [研究计划](RESEARCH_PLAN.md)：当前阶段顺序、实验范围与验收门槛。
+3. [研究状态](RESEARCH_STATUS.md)：已完成、待验证及当前下一步；不代表服务器实时状态。
+4. [阶段成果](RESEARCH_OUTCOMES.md)：可核对的发布、部署和离线研究结果及其限制。
 
 ## 原始报告
 
 | 日期 | 报告 | 已验证的范围 |
 | --- | --- | --- |
+| 2026-11-27 | [Step 0 关键路径耗时拆解](2026-11-27-taishan-step0-critical-path/REVIEW.md) | 8 正式/4 预热、6 对输出 IDs 逐位一致；Prefill 93%+ 耗在 H2D(34.5%)+AscendC(23%–24%)+转置(23%–24%)+NZ(11%)；Decode CPU 核 15.1–16.5ms、桥接 5.6–5.8ms、非回调 35.7–36.0ms，每 miss ~98μs；80 项证据及清理通过 |
 | 2026-11-27 | [prefill驻留权重复用](2026-11-27-taishan-prefill-resident-reuse/REVIEW.md) | 三组36正式/12预热；相同固定集合下省去30GiB末尾H2D，TTFT少1.69/2.54秒，总耗时少3.62%/4.26%；全固定权重/输出合同及清理通过 |
 | 2026-11-27 | [驻留维护开销对照](2026-11-27-taishan-residency-ablation/REVIEW.md) | 48正式/16预热、8诊断；固定集合decode快约8%–9%，总耗时收益不稳定；准备后在线未稳定胜出，334项证据及清理通过 |
 | 2026-11-27 | [基线decode命中率与退出复盘](2026-11-27-taishan-baseline-hit-rate/REVIEW.md) | 6正式/2预热；完整999步命中率38.71%/31.83%，原始路由复算通过；清理失败证据保留，后续退出核验通过 |

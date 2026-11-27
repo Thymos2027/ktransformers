@@ -1,6 +1,20 @@
 # taishan：KT + SGLang 可复现验证研究计划
 
-更新：2026-11-27（北京时间）。状态见[研究状态](RESEARCH_STATUS.md)，既有证据见[阶段成果](RESEARCH_OUTCOMES.md)。各阶段是否完成以结果报告为准。
+更新：2026-11-27（北京时间）。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，状态见[研究状态](RESEARCH_STATUS.md)，既有证据见[阶段成果](RESEARCH_OUTCOMES.md)。各阶段是否完成以结果报告为准。
+
+## 2026-11-27 晚：源码级性能优化总主线（Step 0 → 方向 1–4）
+
+结合 `kt-kernel` + SGLang 源码审读与既有驻留对照数据（+19–21 个百分点命中率仅带来 ~8.5% decode 加速，说明 ~57 ms/token 中存在大量每层固定往返、CPU 核计算及 NPU 侧开销），将后续研究整理为四阶段源码级贡献路线，完整技术蓝图见[OPTIMIZATION_ROADMAP.md](OPTIMIZATION_ROADMAP.md)：
+
+1. **Step 0（已完成并回读）：关键路径耗时饼图诊断**（[REVIEW.md](2026-11-27-taishan-step0-critical-path/REVIEW.md)）——实测确认 Streaming Prefill 93%+ 耗在 `h2d`（34.5%）、`ascendc_kernel`（23%–24%）、`post_rearrange_transpose`（23%–24%）与 `format_cast_nz_copy`（11%），`gmm` 仅 1.2%–1.9%；Decode clean 56.5/58.2 ms 中 CPU 纯计算 `max_tp` 占 15.1/16.5 ms（`gateup` 9.5/10.3、`down` 4.8/5.3、`quant` 仅 0.39、NUMA 尾差 ~1.15 ms），回调桥接/调度占 5.6/5.8 ms，非回调段占 35.7/36.0 ms；每减少 1 次 CPU miss 省 ~98 μs，0-miss 层仅 0.5%–1.0%，回调内 Python observer 自身即耗 3.15–3.30 ms。
+2. **方向 1（Decode 底座，Strata 前置）**：聚焦纯 C++ 原生 NPU Graph 回调（消每 token 43 次 Python GIL）、精简 `TP_MOE_Common` 提交/同步/归约（打 5.6–5.8 ms 桥接开销），并在逻辑入口埋入零开销原生路由计数器（0-miss 短路与去重复量化作为顺手清理）。
+3. **方向 2（Decode CPU 核，全负载普适）**：直打 `gateup`（9.5–10.3 ms）+ `down`（4.8–5.3 ms）的鲲鹏 920 ARM64 NEON `MXFP4×Q8_0` 多行点积、融合 `gate`/`up`、消除 `tp2` NUMA 尾延迟及 `m_block`/线程池调优。
+4. **方向 3（Strata 风格通用在线专家驻留）**：在方向 1 底座上推进[通用在线驻留方案](2026-11-27-taishan-generic-residency/README.md)，使用 Step 0 标定的 **~98 μs/miss** 成本模型 + prefill runner-up 留存 + 逐层事件异步 H2D（把回本门槛从同步 ≥13 次净命中压到异步 2–3 次），验收覆盖未知请求、多轮/主题切换与长输出。
+5. **方向 4（Prefill 高红利，可提前并行）**：融合 `rearrange+transpose`（乃至 NZ）进 `mxfp4_fused_kernel.cpp` + 独立流异步 H2D 流水线（直打 Prefill 11.5–13.9 s 目标池），以及后续双卡热专家扩展。
+
+---
+
+### 2026-11-27 较早阶段记录（已归档）
 
 用户已授权的[prefill驻留复用](2026-11-27-taishan-prefill-resident-reuse/REVIEW.md)第一项已回读，run为`prefill-reuse-20261127-160543-first`：36正式/12预热，保持相同固定集合和输出IDs时省掉末尾30GiB上传，TTFT减少1.69/2.54秒、总耗时减少3.62%/4.26%，两次加载均改善；物理权重、graph和280项证据通过。共享任务变化、NUMA、同提示校准和未完成质量验收的边界保留。
 
