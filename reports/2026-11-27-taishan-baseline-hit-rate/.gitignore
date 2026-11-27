@@ -1,0 +1,10 @@
+# Full evidence remains in the local run archive and on taishan.
+runs/
+*.log
+background-launch*.json
+__pycache__/
+
+# Generated inputs reused from verified prior runs; identities are tracked.
+/frozen-workloads.json
+/reference-output-ids.json
+/weight-reference.json

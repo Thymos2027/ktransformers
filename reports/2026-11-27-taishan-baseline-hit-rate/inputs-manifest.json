@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "generated_inputs_are_local": true,
+  "files": {
+    "frozen-workloads.json": {
+      "source_run": "performance-20261125-113036-profiler-resume",
+      "purpose": "Frozen prompt text, token IDs and short flush input",
+      "bytes": 257667,
+      "sha256": "83584956389bd4d179c2ac78d8f6ff36fba3fb0adc736673c483e19d269de52f"
+    },
+    "reference-output-ids.json": {
+      "source_run": "decode-resident-20261126-232139-first",
+      "purpose": "Expected baseline output histories extracted from a0 formal requests",
+      "bytes": 11549,
+      "sha256": "20ee61afa7f18d2cbae05c4370ac79d1ce0f7f3fa7949a81f85f83ec117d159d"
+    },
+    "weight-reference.json": {
+      "source_run": "prefill-20261125-224217-first",
+      "purpose": "Previously verified weight metadata hashes and all shard/GGUF file sizes",
+      "bytes": 7469,
+      "sha256": "2b66319f8bf664570050f2b5a2b7507af534a70a0cdffdf01de2c6dd4dc8ea4a"
+    }
+  },
+  "tracked_request_fixture": {
+    "path": "requests.json",
+    "sha256": "da4c23cec376ecb3b5db41ac0550bd6f0c3bdfa167c0c721f7657f2812b02aa1"
+  }
+}

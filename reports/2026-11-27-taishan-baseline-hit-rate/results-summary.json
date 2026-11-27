@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "baseline_run": "baseline-hit-20261127-094849-first",
+  "dynamic_run": "decode-resident-20261126-232139-first",
+  "remote_review_at": "2026-11-27T10:14:00.620401+08:00",
+  "configuration": {
+    "image": "sha256:f03917b88b3696659b70e2e11c3190978af4732d87be05fc624245b9bb6f6b3e",
+    "sglang_commit": "ff46d660d16cbf11ef393c80cc6b3ab7f6259780",
+    "tp": 1,
+    "ep": 1,
+    "dp": 1,
+    "physical_npu": 2,
+    "experts": 32,
+    "cpu_threads": 96,
+    "threadpools": 4,
+    "prefill_stream": 1,
+    "prefill_dynamic_resident": 1,
+    "side_stream": 1,
+    "decode_residency": 0,
+    "graph": "decode_only",
+    "context": 8192,
+    "chunk": 8192,
+    "full_tokens": 16384,
+    "swa_tokens": 8192,
+    "output_tokens": 1000,
+    "formal_requests": 6,
+    "warmup_requests": 2,
+    "original_final_state": "stopped",
+    "diagnostic_only": true,
+    "per_step_input_scalar_read": true,
+    "npu5_workloads_retained": true
+  },
+  "statistics": {
+    "layers": 43,
+    "experts_per_layer": 256,
+    "resident_experts_per_layer": 32,
+    "topk": 6,
+    "generated_tokens_per_request": 1000,
+    "counted_decode_steps": 999,
+    "extra_scheduled_steps_excluded": 1,
+    "formal_requests": 6,
+    "warmup_requests": 2,
+    "counted_expert_choices_all_requests": 2061936
+  },
+  "cases": [
+    {
+      "case": "prefill_1024",
+      "prompt_tokens": 1024,
+      "baseline_full_decode": {
+        "steps": 999,
+        "hits": 99784,
+        "choices": 257742,
+        "hit_rate": 0.3871468367592399
+      },
+      "matched_first_992": {
+        "baseline": {
+          "steps": 992,
+          "hits": 99257,
+          "choices": 255936,
+          "hit_rate": 0.3878196111527882
+        },
+        "dynamic": {
+          "steps": 992,
+          "hits": 111707,
+          "choices": 255936,
+          "hit_rate": 0.4364645848962241
+        },
+        "difference_percentage_points": 4.864497374343591,
+        "relative_hit_rate_change_percent": 12.543195945877894
+      },
+      "previous_decode_performance": {
+        "baseline_tokens_per_second": 18.342956292376797,
+        "candidate_tokens_per_second": 15.90110530849546,
+        "change_percent": -13.312199761911625
+      },
+      "first_output_divergence": 104,
+      "formal_requests": 3,
+      "all_output_ids_match_previous_baseline": true
+    },
+    {
+      "case": "prefill_4096",
+      "prompt_tokens": 4096,
+      "baseline_full_decode": {
+        "steps": 999,
+        "hits": 82034,
+        "choices": 257742,
+        "hit_rate": 0.31827951982990743
+      },
+      "matched_first_992": {
+        "baseline": {
+          "steps": 992,
+          "hits": 81462,
+          "choices": 255936,
+          "hit_rate": 0.3182905101275319
+        },
+        "dynamic": {
+          "steps": 992,
+          "hits": 107545,
+          "choices": 255936,
+          "hit_rate": 0.4202027069267317
+        },
+        "difference_percentage_points": 10.191219679919977,
+        "relative_hit_rate_change_percent": 32.018609904004315
+      },
+      "previous_decode_performance": {
+        "baseline_tokens_per_second": 17.828504093832954,
+        "candidate_tokens_per_second": 15.82255914815206,
+        "change_percent": -11.251336259752554
+      },
+      "first_output_divergence": 37,
+      "formal_requests": 3,
+      "all_output_ids_match_previous_baseline": true
+    }
+  ],
+  "verification": {
+    "data_verified": true,
+    "artifact_files_verified": 65,
+    "source_files_verified": 5,
+    "historical_run_phase": "failed",
+    "failure_stage": "cleanup",
+    "later_cleanup_verified": true,
+    "performance_accepted": false
+  },
+  "evidence": {
+    "local_run_directory": "reports/2026-11-27-taishan-baseline-hit-rate/runs/baseline-hit-20261127-094849-first",
+    "remote_directory": "/data/deploy/dsv4-tp2-baseline-hit-20261127-094849-first",
+    "hashes": {
+      "artifact_manifest": {
+        "path": "reports/2026-11-27-taishan-baseline-hit-rate/runs/baseline-hit-20261127-094849-first/remote/artifact-manifest.json",
+        "sha256": "3f2679a39d5629602b84ca24498d1a73eb6ad941b67621b963518f1af498e7ca"
+      },
+      "baseline_requests": {
+        "path": "reports/2026-11-27-taishan-baseline-hit-rate/runs/baseline-hit-20261127-094849-first/remote/requests.jsonl",
+        "sha256": "3f841017fbd1da37b409b002750970a6bf2f6f6dbbd04b940d3741647d164e84"
+      },
+      "reviewed_results": {
+        "path": "reports/2026-11-27-taishan-baseline-hit-rate/runs/baseline-hit-20261127-094849-first/reviewed-results.json",
+        "sha256": "d3ed7e7ff106265643cd7105d00e0f1a0d95c16f770659c97655ed16e62f4224"
+      },
+      "remote_review_snapshot": {
+        "path": "reports/2026-11-27-taishan-baseline-hit-rate/runs/baseline-hit-20261127-094849-first/remote-review-snapshot.json",
+        "sha256": "3a94e30dc58c27178e46922ed288ef4b812c40999fe082b17adf86304192a8be"
+      },
+      "previous_update_cost_analysis": {
+        "path": "reports/2026-11-26-taishan-decode-residency/runs/decode-resident-20261126-232139-first/update-cost-analysis.json",
+        "sha256": "9cc05ee6e09dff4fcbb9e48f5f2ab955785ecb8de1981c5d9dd91735cc3854ac"
+      },
+      "previous_reviewed_results": {
+        "path": "reports/2026-11-26-taishan-decode-residency/runs/decode-resident-20261126-232139-first/reviewed-results.json",
+        "sha256": "8f76259b7b806efaedde2eeb2b5227e66f952c0e64e107352fd5bdc0241e3abb"
+      }
+    },
+    "route_trace_sha256": {
+      "request-0001.json.gz": "abf0481f3b8d5c1be388e1a4edf41c6ab61eca17f7adf4dac8117f98a8bbed46",
+      "request-0002.json.gz": "27e00a72fe0cf042ed14e45f21e4b7613dc1ce8bcd247690940f610bdf668936",
+      "request-0003.json.gz": "54b3cbc885e3ea49ebcc9f4d1a80be9d8c04ccf751bdfc2762989cf5288b446b",
+      "request-0004.json.gz": "53c564a8ac12de51e14a1bfcb09dcf9a31d5be86fbdb3d18377829a5bbc30b77",
+      "request-0005.json.gz": "662c8cd945d6fb9532c9769e05333e3e771b9221e592a226e5bbbb999c502ec2",
+      "request-0006.json.gz": "2abbb17b6e1ecfdc178aa0d8b58c37d66bb114a280ce9c2523edb68dc5a0f357",
+      "request-0007.json.gz": "ed63593757e6bac1e8eee1006a382f7852ce53253abb19de938bff0608621a77",
+      "request-0008.json.gz": "631c611f79059bd9390b9d96e3d8325c697769e21fd8ef28c6e311ed3f4b21b7"
+    },
+    "deployed_source_sha256": {
+      "python/sglang/srt/layers/moe/kt_stream_prefill.py": "0caab66ad5e13a1ea345d460e004d91cb89bb350f999fb7b02b7a3af5222de5c",
+      "python/sglang/srt/layers/moe/kt_ep_wrapper.py": "48f3360205ee1322e9d3ace835933fc76f6618812a8a6e8bcda0605d59420186",
+      "python/sglang/srt/model_executor/model_runner.py": "25559598183758d7e06311865cd731e2891b5dcb44ca79b02b586b695e3b08a2",
+      "python/sglang/srt/layers/moe/kt_route_audit.py": "c1736b1a13127f048ba49109570781e56ddefd0f7dcc9590a7293974117da481",
+      "python/sglang/srt/layers/moe/route_analysis.py": "685174b5ddc2336befc1bdb7e214dd695546c489a9bf0cdb1a309d03951ebaa8"
+    }
+  },
+  "limitations": [
+    "Cross-arm output histories differ; matched-window differences are observations, not isolated policy effects.",
+    "Diagnostic observer overhead excludes these timings from performance comparisons.",
+    "Raw evidence is kept outside Git; hashes identify evidence but cannot replace it.",
+    "The local cleanup fix passed 25 CPU checks and has not been tested in another model run."
+  ]
+}
