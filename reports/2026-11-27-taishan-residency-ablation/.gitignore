@@ -1,0 +1,7 @@
+__pycache__/
+runs/
+background-launch.json
+guard-*.log
+local-tests*.log
+frozen-workloads.json
+weight-reference.json

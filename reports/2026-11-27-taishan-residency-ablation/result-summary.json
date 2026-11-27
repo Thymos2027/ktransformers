@@ -1,0 +1,1469 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-27T15:33:25.277152+08:00",
+  "run_id": "residency-ablation-20261127-140037-status-io-resume",
+  "remote_root": "/data/deploy/dsv4-tp2-residency-ablation-20261127-140037-status-io-resume",
+  "completed_at": "2026-11-27T14:59:10.263531+08:00",
+  "completed_and_reviewed": true,
+  "quality_accepted": false,
+  "default_service_changed": false,
+  "benchmark_config": {
+    "image": "sha256:f03917b88b3696659b70e2e11c3190978af4732d87be05fc624245b9bb6f6b3e",
+    "sglang_commit": "ff46d660d16cbf11ef393c80cc6b3ab7f6259780",
+    "tp": 1,
+    "ep": 1,
+    "dp": 1,
+    "physical_npu": 2,
+    "experts": 32,
+    "cpu_threads": 96,
+    "threadpools": 4,
+    "context": 8192,
+    "chunk": 8192,
+    "full_tokens": 16384,
+    "swa_tokens": 8192,
+    "graph": "decode_only",
+    "prefill_stream": 1,
+    "prefill_dynamic_resident": 1,
+    "side_stream": 1,
+    "output_tokens": 1000,
+    "phases": [
+      "a0",
+      "o0",
+      "f0",
+      "u0",
+      "u1",
+      "f1",
+      "o1",
+      "a1"
+    ],
+    "independent_loads_per_arm": 2,
+    "formal_requests": 48,
+    "warmup_requests": 16,
+    "diagnostic_requests": 8,
+    "common_prepared_cache": true,
+    "prepared_cache_limit_mib": 65536,
+    "fixed_calibration_steps": 256,
+    "primary_fixed_evaluation_window": "257-1000",
+    "fixed_calibration_same_prompts": true,
+    "online_interval": 32,
+    "online_budget": 8,
+    "formal_cold_preparation_allowed": false,
+    "shared_host": true,
+    "npu5_workloads_retained": true,
+    "original_final_state": "stopped",
+    "results_require_review": true
+  },
+  "baseline_definition": "New cache-aligned measurements with common 42.73 GiB prepared cache, common hooks and end-prefill fence; decode observation and promotion off. Not old deployment timing.",
+  "counts": {
+    "formal_requests": 48,
+    "warmup_requests": 16,
+    "route_diagnostic_requests": 8,
+    "short_functional_observations": 16,
+    "short_functional_answer_matches": 16,
+    "requests": 64,
+    "output_ids": 64000,
+    "observed_notifications": 63997,
+    "notification_jumps": 3,
+    "formal_cold_preparations": 0
+  },
+  "resume": {
+    "source_root": "/data/deploy/dsv4-tp2-residency-ablation-20261127-115824-ssh-input-fix",
+    "reused_phases": [
+      "a0",
+      "o0",
+      "f0",
+      "u0",
+      "u1"
+    ],
+    "fresh_phases": [
+      "f1",
+      "o1",
+      "a1"
+    ],
+    "reused_formal_requests": 30,
+    "reused_warmup_requests": 10,
+    "excluded_partial_requests": 4,
+    "comparison_limit": "5 complete loads precede an observer interruption; partial loads are excluded and repeated."
+  },
+  "verification": {
+    "local_raw_evidence_passed": true,
+    "fresh_remote_review_passed": true,
+    "evidence_files": 334,
+    "deployed_sources": 6,
+    "npu2_idle": true,
+    "port18082_open": false,
+    "original_running": "false",
+    "non_owned_docker_stop_targets": [],
+    "local_tests_passed": 47,
+    "remote_cpu_tests_passed": 43,
+    "hardware_gate": {
+      "passed": true,
+      "geometry": {
+        "hidden": 4096,
+        "intermediate": 2048,
+        "experts": 256,
+        "layers": 43
+      },
+      "expert_bytes": 25182208,
+      "cold_convert_prepare_ms": {
+        "0": 343.9442600356415,
+        "5": 17.69182999851182
+      },
+      "hot_copy_fence_ms": [
+        1.8442400032654405,
+        1.6552700544707477,
+        1.5344999847002327,
+        1.6370899975299835,
+        1.6003400087356567,
+        1.5780400135554373,
+        1.5165199874900281,
+        1.5132800326682627,
+        1.5976100112311542,
+        1.556029950734228
+      ],
+      "actual_graph_replays": 5,
+      "max_abs_errors": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reference_tolerance": {
+        "rtol": 0.01,
+        "atol": 0.01
+      },
+      "copied_weights_scales_exact": true,
+      "stable_addresses": true,
+      "scope": "Layer0 two-slot real-MXFP4 conversion; graph replay after external step-boundary updates"
+    },
+    "independently_verified_loads": 8
+  },
+  "identities": {
+    "kt_commit": "c9873312643b615a717832946fba0346e69ab035",
+    "sglang_commit": "ff46d660d16cbf11ef393c80cc6b3ab7f6259780",
+    "image": "sha256:f03917b88b3696659b70e2e11c3190978af4732d87be05fc624245b9bb6f6b3e",
+    "deployed_source_sha256": {
+      "python/sglang/srt/layers/moe/kt_stream_prefill.py": "85f46c4499aacd4ec93ad86e28d2169f741c2d94523d0ca07da1804ae5c530a1",
+      "python/sglang/srt/layers/moe/kt_ep_wrapper.py": "1c264cd8c825698dcaf4d43e492ed36c501b6e43124a0322c5f98be359509b09",
+      "python/sglang/srt/model_executor/model_runner.py": "ad863a23b793bd7ed02fc04d33681e28600b3743d548332891de06dab315fa23",
+      "python/sglang/srt/layers/moe/kt_ablation.py": "b180b742cc3962cc91eaf19771d3bc00da51747ed15e7b400e69350e3852d0a1",
+      "python/sglang/srt/layers/moe/base_residency.py": "17ab3ac89be41c4746c69d50c3280fab6ec29b5bfa4051d330b6eb5a8b96af9e",
+      "python/sglang/srt/layers/moe/residency_policy.py": "567a74fbfe7f6e0d908008831da0d06106092e62fe5fa4a15d4f95d8059d0a6f"
+    },
+    "frozen_inputs": {
+      "placement-plan.json": {
+        "sha256": "6a863603c055ec87736123af9aecd502040f0fec0e3716734431601f87eae758",
+        "bytes": 112500
+      },
+      "frozen-workloads.json": {
+        "sha256": "83584956389bd4d179c2ac78d8f6ff36fba3fb0adc736673c483e19d269de52f",
+        "bytes": 257667
+      },
+      "weight-reference.json": {
+        "sha256": "2b66319f8bf664570050f2b5a2b7507af534a70a0cdffdf01de2c6dd4dc8ea4a",
+        "bytes": 7469
+      },
+      "requests.json": {
+        "sha256": "da4c23cec376ecb3b5db41ac0550bd6f0c3bdfa167c0c721f7657f2812b02aa1",
+        "bytes": 16935
+      }
+    },
+    "evidence_sha256": {
+      "artifact-manifest.json": "e97eb9af942a99cdee616e287cd1eb9b4d9f309ce8e27c7ede2b4ec8552a9c01",
+      "requests.jsonl": "69a98cf229b30adb0a62b308851b3b88b18e503a79d990ab38e2ea0dffbc4529",
+      "diagnostic-requests.jsonl": "b5bd0ff5c72e53fe5e43a9a6e86e369f9440a6ae4669a11a26a5cb2e6fc16f7d",
+      "summary.json": "cb7d1d9af536821571f10bc3664c9914c6dc26a797ebcad0123e96feb714bad3",
+      "benchmark-config.json": "a3848e230eb2cd4954500e515272be2a5b3b2f44d6f3fecd2b998207de7a8891",
+      "resume-checkpoint.json": "5950d278bd4b2731003ded386052e757fe2fa597192dddd2cac194f449b35f41",
+      "commands.jsonl": "32630b6c18250808d1e97dc5a11543e9909365f85dd63f06b0ecf0aa33057159"
+    },
+    "review_sha256": {
+      "reviewed-results.json": "173a436ccd852689d4332461996f70ee321074c6147c8829589ee15c8f5bfd2f",
+      "remote-review-snapshot.json": "6b90a1dc37d01140c615c85666b50974b987e892194b6394fe079552b4e87cb6",
+      "cost-and-performance-analysis.json": "b17624897d85879766c190d386ad42d1dfb84da2e197b5a8679dcda6108a4a26",
+      "mechanism-review.json": "a54f45eb21006db592087417b894e51f4c664f34f8fb071eab5cc99423b5a606",
+      "historical-cost-review.json": "548f52d95a2d4af7f947b8aa1913246d4fd1ff2e9a96839bf5a3bf9ff7280a13"
+    },
+    "analysis_source_sha256": {
+      "verify_results.py": "190b589ebf7afb6210dfbb698342a37f78022fc9c33119da6e3c24aab6e1e253",
+      "attest_results.py": "19bb9526ae9245bc8dd928b077cd15afe5807c07159179c7bdf29fc8ec06f7c3",
+      "analyze_results.py": "3c4f575d9984c1b914b0064d8080e3192414ef4870ea40430d5fcece8c5ef59f"
+    }
+  },
+  "analysis": {
+    "cases": [
+      {
+        "case": "prefill_1024",
+        "arms": {
+          "a": {
+            "mode": "off",
+            "metrics": {
+              "ttft_seconds": {
+                "median_of_start_medians": 21.665307110000867,
+                "start_medians": [
+                  19.575223890016787,
+                  23.755390329984948
+                ],
+                "minimum": 19.25220686994726,
+                "maximum": 23.84703444002662
+              },
+              "server_prefill_seconds": {
+                "median_of_start_medians": 21.653201460838318,
+                "start_medians": [
+                  19.561663150787354,
+                  23.744739770889282
+                ],
+                "minimum": 19.243010997772217,
+                "maximum": 23.838528156280518
+              },
+              "tpot_ms": {
+                "median_of_start_medians": 57.28049739237732,
+                "start_medians": [
+                  56.668642222195174,
+                  57.892352562559466
+                ],
+                "minimum": 55.97900600598852,
+                "maximum": 58.12031566567422
+              },
+              "decode_tokens_per_second": {
+                "median_of_start_medians": 17.459941132500777,
+                "start_medians": [
+                  17.64644362007202,
+                  17.273438644929534
+                ],
+                "minimum": 17.205687693650958,
+                "maximum": 17.86383988120514
+              },
+              "total_seconds": {
+                "median_of_start_medians": 78.82194631997845,
+                "start_medians": [
+                  75.96146278997185,
+                  81.68242984998506
+                ],
+                "minimum": 75.53304365999065,
+                "maximum": 81.81842298002448
+              },
+              "evaluation_257_1000_tpot_ms": {
+                "median_of_start_medians": 55.66171286006403,
+                "start_medians": [
+                  55.37164765820634,
+                  55.951778061921715
+                ],
+                "minimum": 55.13740663525108,
+                "maximum": 56.347280323021565
+              }
+            },
+            "route_999": {
+              "steps": 999,
+              "hits": 99784,
+              "choices": 257742
+            },
+            "hit_rate": 0.3871468367592399,
+            "cost": {
+              "cache_misses": 0.0,
+              "cache_hits": 0.0,
+              "cache_bytes": 45881982976.0,
+              "transfer_bytes": 0.0,
+              "fixed_transfer_bytes": 0.0,
+              "fixed_apply_ms": 0.0,
+              "promotions": 0.0,
+              "median_update_wall_seconds": 0.0,
+              "median_drain_wall_seconds_includes_queued_inference": 0.0,
+              "note": "The drain interval includes queued inference, route checks and policy planning; do not add it as independently measured overhead. Update timing excludes the subsequent JSON log write."
+            },
+            "diagnostic_phase": "a0",
+            "diagnostic_matches_all_starts": true,
+            "per_start_metrics": {
+              "a0": {
+                "ttft_seconds": 19.575223890016787,
+                "server_prefill_seconds": 19.561663150787354,
+                "tpot_ms": 56.668642222195174,
+                "total_seconds": 75.96146278997185
+              },
+              "a1": {
+                "ttft_seconds": 23.755390329984948,
+                "server_prefill_seconds": 23.744739770889282,
+                "tpot_ms": 57.892352562559466,
+                "total_seconds": 81.68242984998506
+              }
+            },
+            "output_integrity": {
+              "minimum_content_characters": 4026,
+              "minimum_distinct_tail64_tokens": 56,
+              "maximum_identical_token_run": 1
+            },
+            "distinct_output_histories": 1
+          },
+          "o": {
+            "mode": "observe",
+            "metrics": {
+              "ttft_seconds": {
+                "median_of_start_medians": 22.028837959980592,
+                "start_medians": [
+                  19.88085807999596,
+                  24.176817839965224
+                ],
+                "minimum": 19.638318340003025,
+                "maximum": 24.592396780033596
+              },
+              "server_prefill_seconds": {
+                "median_of_start_medians": 22.019174337387085,
+                "start_medians": [
+                  19.87179183959961,
+                  24.16655683517456
+                ],
+                "minimum": 19.629032135009766,
+                "maximum": 24.583008289337158
+              },
+              "tpot_ms": {
+                "median_of_start_medians": 58.23183675676848,
+                "start_medians": [
+                  57.89429614613125,
+                  58.56937736740571
+                ],
+                "minimum": 55.96231792792883,
+                "maximum": 58.81376298297349
+              },
+              "decode_tokens_per_second": {
+                "median_of_start_medians": 17.173313709342256,
+                "start_medians": [
+                  17.272858754097218,
+                  17.073768664587295
+                ],
+                "minimum": 17.002822966615803,
+                "maximum": 17.869166914920353
+              },
+              "total_seconds": {
+                "median_of_start_medians": 80.26307792501757,
+                "start_medians": [
+                  77.72591281001223,
+                  82.8002430400229
+                ],
+                "minimum": 75.54526534001343,
+                "maximum": 82.83534434001194
+              },
+              "evaluation_257_1000_tpot_ms": {
+                "median_of_start_medians": 56.89721994620152,
+                "start_medians": [
+                  56.20992804846437,
+                  57.58451184393866
+                ],
+                "minimum": 55.24525410495072,
+                "maximum": 57.87353573357912
+              }
+            },
+            "route_999": {
+              "steps": 999,
+              "hits": 99784,
+              "choices": 257742
+            },
+            "hit_rate": 0.3871468367592399,
+            "cost": {
+              "cache_misses": 0.0,
+              "cache_hits": 0.0,
+              "cache_bytes": 45881982976.0,
+              "transfer_bytes": 0.0,
+              "fixed_transfer_bytes": 0.0,
+              "fixed_apply_ms": 0.0,
+              "promotions": 0.0,
+              "median_update_wall_seconds": 0.0,
+              "median_drain_wall_seconds_includes_queued_inference": 0.0,
+              "note": "The drain interval includes queued inference, route checks and policy planning; do not add it as independently measured overhead. Update timing excludes the subsequent JSON log write."
+            },
+            "diagnostic_phase": "o0",
+            "diagnostic_matches_all_starts": true,
+            "per_start_metrics": {
+              "o0": {
+                "ttft_seconds": 19.88085807999596,
+                "server_prefill_seconds": 19.87179183959961,
+                "tpot_ms": 57.89429614613125,
+                "total_seconds": 77.72591281001223
+              },
+              "o1": {
+                "ttft_seconds": 24.176817839965224,
+                "server_prefill_seconds": 24.16655683517456,
+                "tpot_ms": 58.56937736740571,
+                "total_seconds": 82.8002430400229
+              }
+            },
+            "output_integrity": {
+              "minimum_content_characters": 4026,
+              "minimum_distinct_tail64_tokens": 56,
+              "maximum_identical_token_run": 1
+            },
+            "distinct_output_histories": 1
+          },
+          "f": {
+            "mode": "fixed",
+            "metrics": {
+              "ttft_seconds": {
+                "median_of_start_medians": 25.41746984497877,
+                "start_medians": [
+                  25.670257499965373,
+                  25.164682189992163
+                ],
+                "minimum": 24.86274097999558,
+                "maximum": 25.939522539963946
+              },
+              "server_prefill_seconds": {
+                "median_of_start_medians": 25.407535195350647,
+                "start_medians": [
+                  25.65974473953247,
+                  25.155325651168823
+                ],
+                "minimum": 24.848358392715454,
+                "maximum": 25.84944772720337
+              },
+              "tpot_ms": {
+                "median_of_start_medians": 52.71955512012369,
+                "start_medians": [
+                  52.134853213218165,
+                  53.304257027029216
+                ],
+                "minimum": 51.97845558562243,
+                "maximum": 53.512347367330186
+              },
+              "decode_tokens_per_second": {
+                "median_of_start_medians": 18.970627097313205,
+                "start_medians": [
+                  19.181026479738165,
+                  18.760227714888245
+                ],
+                "minimum": 18.68727591289538,
+                "maximum": 19.23874014211008
+              },
+              "total_seconds": {
+                "median_of_start_medians": 78.16972217499278,
+                "start_medians": [
+                  78.00834242999554,
+                  78.33110191999003
+                ],
+                "minimum": 77.49521579005523,
+                "maximum": 78.51530596998055
+              },
+              "evaluation_257_1000_tpot_ms": {
+                "median_of_start_medians": 51.726982220723755,
+                "start_medians": [
+                  51.48707970385822,
+                  51.96688473758928
+                ],
+                "minimum": 51.17187304176267,
+                "maximum": 52.22147815606355
+              }
+            },
+            "route_999": {
+              "steps": 999,
+              "hits": 149299,
+              "choices": 257742
+            },
+            "hit_rate": 0.5792575521257691,
+            "cost": {
+              "cache_misses": 0.0,
+              "cache_hits": 1294.0,
+              "cache_bytes": 45881982976.0,
+              "transfer_bytes": 0.0,
+              "fixed_transfer_bytes": 32585777152.0,
+              "fixed_apply_ms": 1310.9101700247265,
+              "promotions": 0.0,
+              "median_update_wall_seconds": 0.0,
+              "median_drain_wall_seconds_includes_queued_inference": 0.0,
+              "note": "The drain interval includes queued inference, route checks and policy planning; do not add it as independently measured overhead. Update timing excludes the subsequent JSON log write."
+            },
+            "diagnostic_phase": "f0",
+            "diagnostic_matches_all_starts": true,
+            "per_start_metrics": {
+              "f0": {
+                "ttft_seconds": 25.670257499965373,
+                "server_prefill_seconds": 25.65974473953247,
+                "tpot_ms": 52.134853213218165,
+                "total_seconds": 78.00834242999554
+              },
+              "f1": {
+                "ttft_seconds": 25.164682189992163,
+                "server_prefill_seconds": 25.155325651168823,
+                "tpot_ms": 53.304257027029216,
+                "total_seconds": 78.33110191999003
+              }
+            },
+            "output_integrity": {
+              "minimum_content_characters": 3679,
+              "minimum_distinct_tail64_tokens": 44,
+              "maximum_identical_token_run": 1
+            },
+            "distinct_output_histories": 1
+          },
+          "u": {
+            "mode": "online",
+            "metrics": {
+              "ttft_seconds": {
+                "median_of_start_medians": 24.19034110000939,
+                "start_medians": [
+                  23.997072600002866,
+                  24.383609600015916
+                ],
+                "minimum": 23.796760469966102,
+                "maximum": 24.6991986699868
+              },
+              "server_prefill_seconds": {
+                "median_of_start_medians": 24.17929255962372,
+                "start_medians": [
+                  23.9863760471344,
+                  24.372209072113037
+                ],
+                "minimum": 23.787091493606567,
+                "maximum": 24.68704915046692
+              },
+              "tpot_ms": {
+                "median_of_start_medians": 59.97023612112357,
+                "start_medians": [
+                  60.37544588588907,
+                  59.56502635635807
+                ],
+                "minimum": 59.37919954952735,
+                "maximum": 60.55718866866538
+              },
+              "decode_tokens_per_second": {
+                "median_of_start_medians": 16.67569984314169,
+                "start_medians": [
+                  16.56302467546198,
+                  16.7883750108214
+                ],
+                "minimum": 16.51331612290381,
+                "maximum": 16.840914117845497
+              },
+              "total_seconds": {
+                "median_of_start_medians": 84.00848685001256,
+                "start_medians": [
+                  84.31296876003034,
+                  83.70400493999477
+                ],
+                "minimum": 83.30284151999513,
+                "maximum": 85.00242531998083
+              },
+              "evaluation_257_1000_tpot_ms": {
+                "median_of_start_medians": 58.01753185056921,
+                "start_medians": [
+                  58.4399352759069,
+                  57.59512842523152
+                ],
+                "minimum": 57.47320044409386,
+                "maximum": 58.63162768505825
+              }
+            },
+            "route_999": {
+              "steps": 999,
+              "hits": 112431,
+              "choices": 257742
+            },
+            "hit_rate": 0.43621528505249435,
+            "cost": {
+              "cache_misses": 0.0,
+              "cache_hits": 248.0,
+              "cache_bytes": 45881982976.0,
+              "transfer_bytes": 6245187584.0,
+              "fixed_transfer_bytes": 0.0,
+              "fixed_apply_ms": 0.0,
+              "promotions": 248.0,
+              "median_update_wall_seconds": 0.44126863512792625,
+              "median_drain_wall_seconds_includes_queued_inference": 1.3206231149379164,
+              "note": "The drain interval includes queued inference, route checks and policy planning; do not add it as independently measured overhead. Update timing excludes the subsequent JSON log write."
+            },
+            "diagnostic_phase": "u0",
+            "diagnostic_matches_all_starts": true,
+            "per_start_metrics": {
+              "u0": {
+                "ttft_seconds": 23.997072600002866,
+                "server_prefill_seconds": 23.9863760471344,
+                "tpot_ms": 60.37544588588907,
+                "total_seconds": 84.31296876003034
+              },
+              "u1": {
+                "ttft_seconds": 24.383609600015916,
+                "server_prefill_seconds": 24.372209072113037,
+                "tpot_ms": 59.56502635635807,
+                "total_seconds": 83.70400493999477
+              }
+            },
+            "output_integrity": {
+              "minimum_content_characters": 4037,
+              "minimum_distinct_tail64_tokens": 38,
+              "maximum_identical_token_run": 1
+            },
+            "distinct_output_histories": 1
+          }
+        },
+        "comparisons": {
+          "observation_a_to_o": {
+            "tpot_change_ms": 0.9513393643911598,
+            "tpot_change_percent": 1.6608434069180333,
+            "decode_speed_change_percent": -1.6416288060959072,
+            "total_time_change_seconds": 1.4411316050391179
+          },
+          "fixed_placement_a_to_f": {
+            "tpot_change_ms": -4.560942272253634,
+            "tpot_change_percent": -7.96246974081023,
+            "decode_speed_change_percent": 8.652297011473674,
+            "total_time_change_seconds": -0.6522241449856665
+          },
+          "prepared_online_o_to_u": {
+            "tpot_change_ms": 1.7383993643550895,
+            "tpot_change_percent": 2.985307455810293,
+            "decode_speed_change_percent": -2.897599581668775,
+            "total_time_change_seconds": 3.7454089249949902
+          },
+          "prepared_online_a_to_u": {
+            "tpot_change_ms": 2.6897387287462493,
+            "tpot_change_percent": 4.695732144784404,
+            "decode_speed_change_percent": -4.491660558346688,
+            "total_time_change_seconds": 5.186540530034108
+          }
+        },
+        "comparisons_by_repetition": {
+          "0": {
+            "observation_a_to_o": {
+              "tpot_change_percent": 2.162843286645799,
+              "tpot_change_ms": 1.225653923936079,
+              "ttft_change_seconds": 0.30563418997917324,
+              "total_time_change_seconds": 1.7644500200403854
+            },
+            "fixed_placement_a_to_f": {
+              "tpot_change_percent": -8.000525213221499,
+              "tpot_change_ms": -4.53378900897701,
+              "ttft_change_seconds": 6.095033609948587,
+              "total_time_change_seconds": 2.0468796400236897
+            },
+            "prepared_online_o_to_u": {
+              "tpot_change_percent": 4.285654900260183,
+              "tpot_change_ms": 2.481149739757818,
+              "ttft_change_seconds": 4.116214520006906,
+              "total_time_change_seconds": 6.587055950018112
+            },
+            "prepared_online_a_to_u": {
+              "tpot_change_percent": 6.54119018620507,
+              "tpot_change_ms": 3.706803663693897,
+              "ttft_change_seconds": 4.4218487099860795,
+              "total_time_change_seconds": 8.351505970058497
+            }
+          },
+          "1": {
+            "observation_a_to_o": {
+              "tpot_change_percent": 1.1694546427607033,
+              "tpot_change_ms": 0.6770248048462406,
+              "ttft_change_seconds": 0.4214275099802762,
+              "total_time_change_seconds": 1.1178131900378503
+            },
+            "fixed_placement_a_to_f": {
+              "tpot_change_percent": -7.925218673005685,
+              "tpot_change_ms": -4.58809553553025,
+              "ttft_change_seconds": 1.4092918600072153,
+              "total_time_change_seconds": -3.3513279299950227
+            },
+            "prepared_online_o_to_u": {
+              "tpot_change_percent": 1.6999480508502751,
+              "tpot_change_ms": 0.995648988952361,
+              "ttft_change_seconds": 0.20679176005069166,
+              "total_time_change_seconds": 0.9037618999718688
+            },
+            "prepared_online_a_to_u": {
+              "tpot_change_percent": 2.88928281501617,
+              "tpot_change_ms": 1.6726737937986016,
+              "ttft_change_seconds": 0.6282192700309679,
+              "total_time_change_seconds": 2.021575090009719
+            }
+          }
+        },
+        "same_output_histories_a_o": true,
+        "first_divergent_output_token_from_a0": {
+          "o": null,
+          "f": 8,
+          "u": 104
+        },
+        "periodic_intervals": {
+          "a0": {
+            "boundary_mean_ms": 55.922286449781346,
+            "other_mean_ms": 56.6914769010171
+          },
+          "a1": {
+            "boundary_mean_ms": 56.62434645214929,
+            "other_mean_ms": 57.932960196260616
+          },
+          "f0": {
+            "boundary_mean_ms": 51.77782903305225,
+            "other_mean_ms": 52.1266821795071
+          },
+          "f1": {
+            "boundary_mean_ms": 52.68069548389664,
+            "other_mean_ms": 53.324226456613005
+          },
+          "o0": {
+            "boundary_mean_ms": 56.83124709438773,
+            "other_mean_ms": 57.91706998961447
+          },
+          "o1": {
+            "boundary_mean_ms": 58.08003031791398,
+            "other_mean_ms": 58.59574896670937
+          },
+          "u0": {
+            "boundary_mean_ms": 81.7267209753364,
+            "other_mean_ms": 59.69665521710836
+          },
+          "u1": {
+            "boundary_mean_ms": 81.60671354233918,
+            "other_mean_ms": 58.84943090916577
+          }
+        },
+        "periodic_intervals_note": "Median of request means, observed arrival intervals only. Every 32nd boundary is a diagnostic correlation, not a pure maintenance-cost estimate."
+      },
+      {
+        "case": "prefill_4096",
+        "arms": {
+          "a": {
+            "mode": "off",
+            "metrics": {
+              "ttft_seconds": {
+                "median_of_start_medians": 22.043262935010716,
+                "start_medians": [
+                  19.685836570046376,
+                  24.400689299975056
+                ],
+                "minimum": 19.643585440004244,
+                "maximum": 24.5642436700291
+              },
+              "server_prefill_seconds": {
+                "median_of_start_medians": 22.029688358306885,
+                "start_medians": [
+                  19.67551898956299,
+                  24.38385772705078
+                ],
+                "minimum": 19.633318185806274,
+                "maximum": 24.55388331413269
+              },
+              "tpot_ms": {
+                "median_of_start_medians": 59.15344957958206,
+                "start_medians": [
+                  58.62169602601038,
+                  59.68520313315373
+                ],
+                "minimum": 58.575307817822484,
+                "maximum": 59.79905465462322
+              },
+              "decode_tokens_per_second": {
+                "median_of_start_medians": 16.90655106015236,
+                "start_medians": [
+                  17.05853067704321,
+                  16.75457144326151
+                ],
+                "minimum": 16.72267238630481,
+                "maximum": 17.07204003280942
+              },
+              "total_seconds": {
+                "median_of_start_medians": 81.14061086002039,
+                "start_medians": [
+                  78.25407815002836,
+                  84.02714357001241
+                ],
+                "minimum": 78.1609897200251,
+                "maximum": 84.30459009000333
+              },
+              "evaluation_257_1000_tpot_ms": {
+                "median_of_start_medians": 57.48457066617777,
+                "start_medians": [
+                  57.23487156119591,
+                  57.734269771159624
+                ],
+                "minimum": 57.103786164155785,
+                "maximum": 57.90435358003587
+              }
+            },
+            "route_999": {
+              "steps": 999,
+              "hits": 82034,
+              "choices": 257742
+            },
+            "hit_rate": 0.31827951982990743,
+            "cost": {
+              "cache_misses": 0.0,
+              "cache_hits": 0.0,
+              "cache_bytes": 45881982976.0,
+              "transfer_bytes": 0.0,
+              "fixed_transfer_bytes": 0.0,
+              "fixed_apply_ms": 0.0,
+              "promotions": 0.0,
+              "median_update_wall_seconds": 0.0,
+              "median_drain_wall_seconds_includes_queued_inference": 0.0,
+              "note": "The drain interval includes queued inference, route checks and policy planning; do not add it as independently measured overhead. Update timing excludes the subsequent JSON log write."
+            },
+            "diagnostic_phase": "a0",
+            "diagnostic_matches_all_starts": true,
+            "per_start_metrics": {
+              "a0": {
+                "ttft_seconds": 19.685836570046376,
+                "server_prefill_seconds": 19.67551898956299,
+                "tpot_ms": 58.62169602601038,
+                "total_seconds": 78.25407815002836
+              },
+              "a1": {
+                "ttft_seconds": 24.400689299975056,
+                "server_prefill_seconds": 24.38385772705078,
+                "tpot_ms": 59.68520313315373,
+                "total_seconds": 84.02714357001241
+              }
+            },
+            "output_integrity": {
+              "minimum_content_characters": 3995,
+              "minimum_distinct_tail64_tokens": 41,
+              "maximum_identical_token_run": 1
+            },
+            "distinct_output_histories": 1
+          },
+          "o": {
+            "mode": "observe",
+            "metrics": {
+              "ttft_seconds": {
+                "median_of_start_medians": 22.089846579998266,
+                "start_medians": [
+                  19.983337629993912,
+                  24.19635553000262
+                ],
+                "minimum": 19.88952560001053,
+                "maximum": 24.73419372003991
+              },
+              "server_prefill_seconds": {
+                "median_of_start_medians": 22.075965523719788,
+                "start_medians": [
+                  19.967865705490112,
+                  24.184065341949463
+                ],
+                "minimum": 19.87683081626892,
+                "maximum": 24.71393609046936
+              },
+              "tpot_ms": {
+                "median_of_start_medians": 60.35796835334753,
+                "start_medians": [
+                  59.66861064063834,
+                  61.04732606605672
+                ],
+                "minimum": 59.570410400391324,
+                "maximum": 61.228438968934746
+              },
+              "decode_tokens_per_second": {
+                "median_of_start_medians": 16.569982176079236,
+                "start_medians": [
+                  16.7592305110408,
+                  16.380733841117667
+                ],
+                "minimum": 16.332279849684987,
+                "maximum": 16.78685765766406
+              },
+              "total_seconds": {
+                "median_of_start_medians": 82.34035151000717,
+                "start_medians": [
+                  79.49902235000627,
+                  85.18168067000806
+                ],
+                "minimum": 79.49474624998402,
+                "maximum": 85.90204695001012
+              },
+              "evaluation_257_1000_tpot_ms": {
+                "median_of_start_medians": 59.04797216686032,
+                "start_medians": [
+                  57.96024903092874,
+                  60.13569530279189
+                ],
+                "minimum": 57.81248098249957,
+                "maximum": 60.15471170926191
+              }
+            },
+            "route_999": {
+              "steps": 999,
+              "hits": 82034,
+              "choices": 257742
+            },
+            "hit_rate": 0.31827951982990743,
+            "cost": {
+              "cache_misses": 0.0,
+              "cache_hits": 0.0,
+              "cache_bytes": 45881982976.0,
+              "transfer_bytes": 0.0,
+              "fixed_transfer_bytes": 0.0,
+              "fixed_apply_ms": 0.0,
+              "promotions": 0.0,
+              "median_update_wall_seconds": 0.0,
+              "median_drain_wall_seconds_includes_queued_inference": 0.0,
+              "note": "The drain interval includes queued inference, route checks and policy planning; do not add it as independently measured overhead. Update timing excludes the subsequent JSON log write."
+            },
+            "diagnostic_phase": "o0",
+            "diagnostic_matches_all_starts": true,
+            "per_start_metrics": {
+              "o0": {
+                "ttft_seconds": 19.983337629993912,
+                "server_prefill_seconds": 19.967865705490112,
+                "tpot_ms": 59.66861064063834,
+                "total_seconds": 79.49902235000627
+              },
+              "o1": {
+                "ttft_seconds": 24.19635553000262,
+                "server_prefill_seconds": 24.184065341949463,
+                "tpot_ms": 61.04732606605672,
+                "total_seconds": 85.18168067000806
+              }
+            },
+            "output_integrity": {
+              "minimum_content_characters": 3995,
+              "minimum_distinct_tail64_tokens": 41,
+              "maximum_identical_token_run": 1
+            },
+            "distinct_output_histories": 1
+          },
+          "f": {
+            "mode": "fixed",
+            "metrics": {
+              "ttft_seconds": {
+                "median_of_start_medians": 25.93699330999516,
+                "start_medians": [
+                  26.354083749989513,
+                  25.519902870000806
+                ],
+                "minimum": 25.348904310027137,
+                "maximum": 26.365036339964718
+              },
+              "server_prefill_seconds": {
+                "median_of_start_medians": 25.92621421813965,
+                "start_medians": [
+                  26.342885494232178,
+                  25.50954294204712
+                ],
+                "minimum": 25.337805032730103,
+                "maximum": 26.35294246673584
+              },
+              "tpot_ms": {
+                "median_of_start_medians": 54.550837792785465,
+                "start_medians": [
+                  54.518987557576224,
+                  54.582688027994706
+                ],
+                "minimum": 54.031645125130076,
+                "maximum": 54.8808780680942
+              },
+              "decode_tokens_per_second": {
+                "median_of_start_medians": 18.331530391798818,
+                "start_medians": [
+                  18.342233500648256,
+                  18.32082728294938
+                ],
+                "minimum": 18.221282807451374,
+                "maximum": 18.5076726367323
+              },
+              "total_seconds": {
+                "median_of_start_medians": 80.3417263450101,
+                "start_medians": [
+                  80.80561537999893,
+                  79.87783731002128
+                ],
+                "minimum": 79.80596740002511,
+                "maximum": 80.84084742999403
+              },
+              "evaluation_257_1000_tpot_ms": {
+                "median_of_start_medians": 53.64670444145632,
+                "start_medians": [
+                  53.70123375506137,
+                  53.59217512785128
+                ],
+                "minimum": 53.39780726780599,
+                "maximum": 53.83264623152426
+              }
+            },
+            "route_999": {
+              "steps": 999,
+              "hits": 136038,
+              "choices": 257742
+            },
+            "hit_rate": 0.527806876644086,
+            "cost": {
+              "cache_misses": 0.0,
+              "cache_hits": 1312.0,
+              "cache_bytes": 45881982976.0,
+              "transfer_bytes": 0.0,
+              "fixed_transfer_bytes": 33039056896.0,
+              "fixed_apply_ms": 1326.5828299918212,
+              "promotions": 0.0,
+              "median_update_wall_seconds": 0.0,
+              "median_drain_wall_seconds_includes_queued_inference": 0.0,
+              "note": "The drain interval includes queued inference, route checks and policy planning; do not add it as independently measured overhead. Update timing excludes the subsequent JSON log write."
+            },
+            "diagnostic_phase": "f0",
+            "diagnostic_matches_all_starts": true,
+            "per_start_metrics": {
+              "f0": {
+                "ttft_seconds": 26.354083749989513,
+                "server_prefill_seconds": 26.342885494232178,
+                "tpot_ms": 54.518987557576224,
+                "total_seconds": 80.80561537999893
+              },
+              "f1": {
+                "ttft_seconds": 25.519902870000806,
+                "server_prefill_seconds": 25.50954294204712,
+                "tpot_ms": 54.582688027994706,
+                "total_seconds": 79.87783731002128
+              }
+            },
+            "output_integrity": {
+              "minimum_content_characters": 3966,
+              "minimum_distinct_tail64_tokens": 49,
+              "maximum_identical_token_run": 1
+            },
+            "distinct_output_histories": 1
+          },
+          "u": {
+            "mode": "online",
+            "metrics": {
+              "ttft_seconds": {
+                "median_of_start_medians": 24.673778324999148,
+                "start_medians": [
+                  24.45836352999322,
+                  24.889193120005075
+                ],
+                "minimum": 24.346555750002153,
+                "maximum": 25.182705379964318
+              },
+              "server_prefill_seconds": {
+                "median_of_start_medians": 24.662495255470276,
+                "start_medians": [
+                  24.447954177856445,
+                  24.877036333084106
+                ],
+                "minimum": 24.332425355911255,
+                "maximum": 25.171278715133667
+              },
+              "tpot_ms": {
+                "median_of_start_medians": 60.1834749950185,
+                "start_medians": [
+                  60.765228778784824,
+                  59.60172121125218
+                ],
+                "minimum": 59.521143183203506,
+                "maximum": 60.80507589589191
+              },
+              "decode_tokens_per_second": {
+                "median_of_start_medians": 16.61740946157979,
+                "start_medians": [
+                  16.456779972646682,
+                  16.778038950512897
+                ],
+                "minimum": 16.445995424989867,
+                "maximum": 16.80075258168418
+              },
+              "total_seconds": {
+                "median_of_start_medians": 84.70166241499828,
+                "start_medians": [
+                  85.05188688001363,
+                  84.35143794998294
+                ],
+                "minimum": 84.1080380200292,
+                "maximum": 85.40339968999615
+              },
+              "evaluation_257_1000_tpot_ms": {
+                "median_of_start_medians": 57.82373969045638,
+                "start_medians": [
+                  58.352180430649945,
+                  57.29529895026282
+                ],
+                "minimum": 57.14398792733014,
+                "maximum": 58.36983418575028
+              }
+            },
+            "route_999": {
+              "steps": 999,
+              "hits": 108275,
+              "choices": 257742
+            },
+            "hit_rate": 0.4200906332689278,
+            "cost": {
+              "cache_misses": 0.0,
+              "cache_hits": 248.0,
+              "cache_bytes": 45881982976.0,
+              "transfer_bytes": 6245187584.0,
+              "fixed_transfer_bytes": 0.0,
+              "fixed_apply_ms": 0.0,
+              "promotions": 248.0,
+              "median_update_wall_seconds": 0.43785885997931473,
+              "median_drain_wall_seconds_includes_queued_inference": 1.3928443298791535,
+              "note": "The drain interval includes queued inference, route checks and policy planning; do not add it as independently measured overhead. Update timing excludes the subsequent JSON log write."
+            },
+            "diagnostic_phase": "u0",
+            "diagnostic_matches_all_starts": true,
+            "per_start_metrics": {
+              "u0": {
+                "ttft_seconds": 24.45836352999322,
+                "server_prefill_seconds": 24.447954177856445,
+                "tpot_ms": 60.765228778784824,
+                "total_seconds": 85.05188688001363
+              },
+              "u1": {
+                "ttft_seconds": 24.889193120005075,
+                "server_prefill_seconds": 24.877036333084106,
+                "tpot_ms": 59.60172121125218,
+                "total_seconds": 84.35143794998294
+              }
+            },
+            "output_integrity": {
+              "minimum_content_characters": 3787,
+              "minimum_distinct_tail64_tokens": 51,
+              "maximum_identical_token_run": 1
+            },
+            "distinct_output_histories": 1
+          }
+        },
+        "comparisons": {
+          "observation_a_to_o": {
+            "tpot_change_ms": 1.2045187737654715,
+            "tpot_change_percent": 2.0362612532764945,
+            "decode_speed_change_percent": -1.990760166728478,
+            "total_time_change_seconds": 1.1997406499867793
+          },
+          "fixed_placement_a_to_f": {
+            "tpot_change_ms": -4.602611786796594,
+            "tpot_change_percent": -7.78080030751963,
+            "decode_speed_change_percent": 8.42856314440763,
+            "total_time_change_seconds": -0.7988845150102861
+          },
+          "prepared_online_o_to_u": {
+            "tpot_change_ms": -0.17449335832903046,
+            "tpot_change_percent": -0.28909746813794435,
+            "decode_speed_change_percent": 0.28622411899164035,
+            "total_time_change_seconds": 2.3613109049911145
+          },
+          "prepared_online_a_to_u": {
+            "tpot_change_ms": 1.030025415436441,
+            "tpot_change_percent": 1.7412770054106463,
+            "decode_speed_change_percent": -1.7102340834852958,
+            "total_time_change_seconds": 3.561051554977894
+          }
+        },
+        "comparisons_by_repetition": {
+          "0": {
+            "observation_a_to_o": {
+              "tpot_change_percent": 1.7858825069875905,
+              "tpot_change_ms": 1.0469146146279584,
+              "ttft_change_seconds": 0.2975010599475354,
+              "total_time_change_seconds": 1.2449441999779083
+            },
+            "fixed_placement_a_to_f": {
+              "tpot_change_percent": -6.9986178267749,
+              "tpot_change_ms": -4.102708468434159,
+              "ttft_change_seconds": 6.668247179943137,
+              "total_time_change_seconds": 2.551537229970563
+            },
+            "prepared_online_o_to_u": {
+              "tpot_change_percent": 1.8378476159785384,
+              "tpot_change_ms": 1.0966181381464821,
+              "ttft_change_seconds": 4.475025899999309,
+              "total_time_change_seconds": 5.552864530007355
+            },
+            "prepared_online_a_to_u": {
+              "tpot_change_percent": 3.6565519220449705,
+              "tpot_change_ms": 2.1435327527744406,
+              "ttft_change_seconds": 4.772526959946845,
+              "total_time_change_seconds": 6.797808729985263
+            }
+          },
+          "1": {
+            "observation_a_to_o": {
+              "tpot_change_percent": 2.2821785993828003,
+              "tpot_change_ms": 1.3621229329029916,
+              "ttft_change_seconds": -0.20433376997243613,
+              "total_time_change_seconds": 1.1545370999956504
+            },
+            "fixed_placement_a_to_f": {
+              "tpot_change_percent": -8.54904538697079,
+              "tpot_change_ms": -5.102515105159021,
+              "ttft_change_seconds": 1.1192135700257495,
+              "total_time_change_seconds": -4.1493062599911354
+            },
+            "prepared_online_o_to_u": {
+              "tpot_change_percent": -2.368006836598069,
+              "tpot_change_ms": -1.445604854804536,
+              "ttft_change_seconds": 0.6928375900024548,
+              "total_time_change_seconds": -0.8302427200251259
+            },
+            "prepared_online_a_to_u": {
+              "tpot_change_percent": -0.13987038247201822,
+              "tpot_change_ms": -0.08348192190154435,
+              "ttft_change_seconds": 0.4885038200300187,
+              "total_time_change_seconds": 0.32429437997052446
+            }
+          }
+        },
+        "same_output_histories_a_o": true,
+        "first_divergent_output_token_from_a0": {
+          "o": null,
+          "f": 42,
+          "u": 37
+        },
+        "periodic_intervals": {
+          "a0": {
+            "boundary_mean_ms": 58.520363870963095,
+            "other_mean_ms": 58.631087159114976
+          },
+          "a1": {
+            "boundary_mean_ms": 59.54570290181906,
+            "other_mean_ms": 59.68967059923986
+          },
+          "f0": {
+            "boundary_mean_ms": 53.064937098702835,
+            "other_mean_ms": 54.565553223098
+          },
+          "f1": {
+            "boundary_mean_ms": 53.34886192764726,
+            "other_mean_ms": 54.62220105393559
+          },
+          "o0": {
+            "boundary_mean_ms": 59.76404484564198,
+            "other_mean_ms": 59.66156741734334
+          },
+          "o1": {
+            "boundary_mean_ms": 61.4789396791058,
+            "other_mean_ms": 61.04719569233837
+          },
+          "u0": {
+            "boundary_mean_ms": 84.4294103219234,
+            "other_mean_ms": 60.007388254159515
+          },
+          "u1": {
+            "boundary_mean_ms": 83.51215161570919,
+            "other_mean_ms": 58.853923543301036
+          }
+        },
+        "periodic_intervals_note": "Median of request means, observed arrival intervals only. Every 32nd boundary is a diagnostic correlation, not a pure maintenance-cost estimate."
+      }
+    ],
+    "aggregation": "Median per independent start, then median across the two starts",
+    "quality_accepted": false,
+    "scope": "Common prepared cache; same-prompt calibrated fixed placement; free generation",
+    "timing": {
+      "requests": 64,
+      "output_ids": 64000,
+      "observed_notifications": 63997,
+      "notification_jumps": 3,
+      "formal_cold_preparations": 0
+    },
+    "functional": {
+      "requests": 16,
+      "answer_matches": 16,
+      "scope": "Short ordinary-path probes; not a quality gate for long requests using replacement"
+    },
+    "execution_note": "5 complete loads precede an observer interruption; partial loads are excluded and repeated.",
+    "reused_phases": [
+      "a0",
+      "o0",
+      "f0",
+      "u0",
+      "u1"
+    ]
+  },
+  "historical_cost_comparison": {
+    "historical_run_id": "decode-resident-20261126-232139-first",
+    "formal_request_costs": [
+      {
+        "phase": "b0",
+        "case": "prefill_1024",
+        "iteration": 1,
+        "update_wall_seconds": 3.9497309399885125,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b0",
+        "case": "prefill_1024",
+        "iteration": 2,
+        "update_wall_seconds": 4.002993139903992,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b0",
+        "case": "prefill_1024",
+        "iteration": 3,
+        "update_wall_seconds": 3.9917713099857792,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b0",
+        "case": "prefill_4096",
+        "iteration": 1,
+        "update_wall_seconds": 3.8791504700202495,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b0",
+        "case": "prefill_4096",
+        "iteration": 2,
+        "update_wall_seconds": 3.8784184200922027,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b0",
+        "case": "prefill_4096",
+        "iteration": 3,
+        "update_wall_seconds": 4.048862369963899,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b1",
+        "case": "prefill_1024",
+        "iteration": 1,
+        "update_wall_seconds": 3.8813660699524917,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b1",
+        "case": "prefill_1024",
+        "iteration": 2,
+        "update_wall_seconds": 3.8669743101345375,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b1",
+        "case": "prefill_1024",
+        "iteration": 3,
+        "update_wall_seconds": 3.972625100053847,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b1",
+        "case": "prefill_4096",
+        "iteration": 1,
+        "update_wall_seconds": 3.954963730124291,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b1",
+        "case": "prefill_4096",
+        "iteration": 2,
+        "update_wall_seconds": 3.9363958500907756,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      },
+      {
+        "phase": "b1",
+        "case": "prefill_4096",
+        "iteration": 3,
+        "update_wall_seconds": 3.7931804299005307,
+        "cache_misses": 248,
+        "cache_hits": 0,
+        "promotions": 248
+      }
+    ],
+    "update_wall_seconds_median": 3.943063395039644,
+    "evidence_sha256": {
+      "requests.jsonl": "44b7f073e9b67f794573daad2a93fd7d6b4a47c7a5156dfd0e17f2aefd207759",
+      "logs\\b0.log": "2b2d4f809334e3bac09ed3914ba0aa454c35b5326fee9d1f8729e89566846fd4",
+      "logs\\b1.log": "a13556f09cc4684169dfae9be3a8d06d889792a348d20f1785a5bfa1f7a00b30"
+    },
+    "scope": "Mechanism comparison only; current common prepared cache changes the baseline environment."
+  },
+  "thermal_samples": [
+    {
+      "run": "residency-ablation-20261127-115824-ssh-input-fix",
+      "samples": 1276,
+      "errors": 0,
+      "sources": {
+        "existing_service": 1276
+      },
+      "max_c": {
+        "2": 68,
+        "5": 55
+      },
+      "min_fan_rpm": 9675.0,
+      "transport_errors": 0
+    },
+    {
+      "run": "residency-ablation-20261127-140037-status-io-resume",
+      "samples": 652,
+      "errors": 0,
+      "sources": {
+        "existing_service": 652
+      },
+      "max_c": {
+        "2": 67,
+        "5": 45
+      },
+      "min_fan_rpm": 9750.0,
+      "transport_errors": 0
+    }
+  ],
+  "strata_reference": {
+    "retrieved_at": "2026-11-27T13:26:42.978739+08:00",
+    "repository": "https://github.com/Niko1221/Strata",
+    "commit": "c234774038d1c9249cb33637d27b895d47b39786",
+    "identity_source": "git ls-remote refs/heads/main",
+    "files": {
+      "docs/DETAILS.md": {
+        "url": "https://raw.githubusercontent.com/Niko1221/Strata/c234774038d1c9249cb33637d27b895d47b39786/docs/DETAILS.md",
+        "sha256": "27ae70f3514117f4e9cfcd461ff535a6654e0c532ebf788b7d0532adfb213ee4",
+        "bytes": 206130
+      },
+      "docs/HOW_IT_WORKS.md": {
+        "url": "https://raw.githubusercontent.com/Niko1221/Strata/c234774038d1c9249cb33637d27b895d47b39786/docs/HOW_IT_WORKS.md",
+        "sha256": "f30e7f76e6d083f7bc40089cca45a36ae0751a7c90742224b4268cef205e6c12",
+        "bytes": 5369
+      },
+      "README.md": {
+        "url": "https://raw.githubusercontent.com/Niko1221/Strata/c234774038d1c9249cb33637d27b895d47b39786/README.md",
+        "sha256": "0b9b8de805113cecebea9cf4f37840862e83949a588c22b29eba03453bccec0c",
+        "bytes": 12870
+      }
+    },
+    "purpose": "Reference review only; no Strata code deployed to the running experiment"
+  },
+  "failed_runs": [
+    {
+      "run_id": "residency-ablation-20261127-114305-first",
+      "cause": "Telemetry interruption during environment probe; no performance requests."
+    },
+    {
+      "run_id": "residency-ablation-20261127-115632-telemetry-retry",
+      "cause": "Detached SSH inherited standard input; remote controller not started."
+    },
+    {
+      "run_id": "residency-ablation-20261127-115824-ssh-input-fix",
+      "cause": "Windows status.json replacement PermissionError; protection stopped f1; only complete preceding loads retained.",
+      "verified_evidence_files": 260,
+      "preserved_failed_status": true
+    }
+  ],
+  "conclusions": [
+    "Fixed same-prompt calibrated placement improves decode by about 8-9%; end-to-end deltas reverse between starts.",
+    "Observation-only TPOT increases by 0.95/1.20 ms, much less than the earlier 6 ms hypothesis.",
+    "Prepared online promotion removes cold work but does not consistently beat the cache-aligned baseline.",
+    "Hit count does not measure CPU critical-path time; fixed and online groups also generate different trajectories."
+  ],
+  "limitations": [
+    "Two synthetic frozen prompts; fixed profile calibrated on earlier runs of the same prompts.",
+    "30 formal samples reused across an observer interruption; incomplete f1 excluded in full.",
+    "Shared host; NPU5 work exited during the matrix and NUMA placement varied.",
+    "Large common pinned cache changes the baseline environment and is not a production memory recommendation.",
+    "No full-model numerical equivalence or representative task quality acceptance.",
+    "Container cleanup passed; exit code 137 persists, OOMKilled=false."
+  ]
+}

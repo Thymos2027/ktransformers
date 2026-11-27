@@ -1,0 +1,20 @@
+{
+  "files": {
+    "placement-plan.json": {
+      "sha256": "6a863603c055ec87736123af9aecd502040f0fec0e3716734431601f87eae758",
+      "bytes": 112500
+    },
+    "frozen-workloads.json": {
+      "sha256": "83584956389bd4d179c2ac78d8f6ff36fba3fb0adc736673c483e19d269de52f",
+      "bytes": 257667
+    },
+    "weight-reference.json": {
+      "sha256": "2b66319f8bf664570050f2b5a2b7507af534a70a0cdffdf01de2c6dd4dc8ea4a",
+      "bytes": 7469
+    },
+    "requests.json": {
+      "sha256": "da4c23cec376ecb3b5db41ac0550bd6f0c3bdfa167c0c721f7657f2812b02aa1",
+      "bytes": 16935
+    }
+  }
+}

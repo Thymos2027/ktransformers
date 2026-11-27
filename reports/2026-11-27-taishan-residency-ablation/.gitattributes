@@ -1,0 +1,3 @@
+# The frozen input manifest hashes the original Windows working-tree bytes.
+placement-plan.json text eol=crlf
+requests.json text eol=lf

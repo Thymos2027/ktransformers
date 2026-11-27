@@ -1,0 +1,30 @@
+[
+  {
+    "input": 1024,
+    "scope": "Offline baseline-trajectory replay only; not actual fixed-arm speed or routing",
+    "prefill": {
+      "choices": 191694,
+      "hit_rate": 0.3791459304933905,
+      "all_six_on_npu_layer_fraction": 0.009796863751604119
+    },
+    "calibrated_fixed": {
+      "choices": 191694,
+      "hit_rate": 0.5728609137479524,
+      "all_six_on_npu_layer_fraction": 0.06629315471532755
+    }
+  },
+  {
+    "input": 4096,
+    "scope": "Offline baseline-trajectory replay only; not actual fixed-arm speed or routing",
+    "prefill": {
+      "choices": 191694,
+      "hit_rate": 0.31093826619508175,
+      "all_six_on_npu_layer_fraction": 0.004350683902469561
+    },
+    "calibrated_fixed": {
+      "choices": 191694,
+      "hit_rate": 0.5151543605955324,
+      "all_six_on_npu_layer_fraction": 0.0454787317286926
+    }
+  }
+]
