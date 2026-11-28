@@ -11,6 +11,10 @@
    - 零 Profile（无 `placement-plan.json`、无长度查表、无预热轨迹缓存），在 Full-Stack v4+D1+D2 基线上完成完整 4 阶段 ABBA（20 正式请求 + 8/8 短功能，111/111 证据 SHA、8/8 源码 SHA、589 次温控 NPU 2 最高 62°C / NPU 5 空闲、`cleanup_verified=true`）。
    - 加载期一次性预分配 24 GiB 4 张量连续锁页主机 LRU 池（0 字节 HBM 预占，完整保留 `max_total_num_tokens=16384`）+ 防抖动真实成本准入 + 纯原生 ACL 零同步提交，彻底解决 v1 首请求 SMMU 锁页毛刺（TTFT 代价 `+46.97s → +2.76s`）与稳态抖动（换入量减半）。
    - **Cold Req 1（未知英文代码 `unseen_code_1024`）** 命中率 `44.73% → 53.77%`，`tok 400+` 已反超基线（`40.67 ms / 24.59 tok/s`）；**所有 Natural Warm 负载（冻结 1K、冻结 4K、未知中文主题切换 `unseen_zh_analysis_2048`、2K 长解码）正反配对全线净提速且总耗时净降**；`4096→2000` 命中率 **`28.83% → 54.55%`（+25.7 pp）**、0-miss 涨 **16.8×**、TPOT **`45.17 → 42.51 ms`（`23.53 tok/s`）**、`tok 1000..2000` **`40.63 ms`（`24.61 tok/s`）**、非换入步 **`39.55–40.25 ms`（`24.85–25.29 tok/s`，突破 25+ tok/s）**，总耗时再省 **−4.87 s**。
+3. **方向 3 Strata v3 零阻塞引擎 + 真实公开数据集（`/data/ascendbench-datasets/`）边界验收**（[结果报告](2026-11-28-taishan-decode-d3-strata-v3/REVIEW.md)，run `strata-v3-20261128-220000-public-zero-stall`，远端已修正为 `dsv4-tp1-` 前缀）：
+   - 将锁页池迁至 NUMA Node 1（768 专家 ≈ 18.4 GiB）、后台 `Future` 异步 GGUF 拷贝、numpy 视图提交（`commit_enqueue_ms` 暴降 6.7× 至 `120–137 ms`）与 `BD16` 后，Req 2–5 TTFT 差值收敛至 `+0.09~+0.21 s`（几乎归零），`prefill_4096`（1K/2K）稳定净提速 **+3.3% / +5.6%**（`1000+` 稳态 `24.00 tok/s`，总耗时省 `1.41 / 4.69 s`）。
+   - 但在真实异构公开数据集（`Arena-Hard v2.0` 英文编程、`LongBench qasper` 论文 QA、`Arena-Hard v2.0` 中文数学）上，跨任务 Tier 1 缓存命中率骤降至 `6%–17%`（83%–94% 走冷转换），1K 输出下仅打平（`+0.4%~+0.8%`）或在基线高命中负载（`arena_zh_math_373` 基线 45.2%）上净慢 **−1.9% (+1.08 s)**。
+   - **明确结论**：单卡生产默认推荐 **「Prefill v4 + Decode D1+D2」全栈合体**（100% Bit-Exact、省 370 MB 显存、0 额外主存）；单卡 `K=32` Strata 保持 `opt-in`（面向 ≥2K 长解码或窄领域场景）；真实多样化任务向 25–30+ tok/s 突破需转向 **双卡 EP2（`K=32+32=64` 互斥热专家）**。
    - NPU 2 空闲、18082 释放、原服务保持停止、NPU 5 全程无扰动；尚未启动新实验。
 
 ## 2026-11-28 日间：Prefill v4、Decode D1、Decode D2 依次完成独立 ABBA 验收

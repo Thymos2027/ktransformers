@@ -60,15 +60,15 @@
 ### 方向 3：Strata 风格通用在线专家驻留（已完成 v1/v2 ABBA 验收）
 
 - **详细执行方案**：[2026-11-27-taishan-generic-residency/README.md](2026-11-27-taishan-generic-residency/README.md)
-- **实验报告**：[2026-11-28-taishan-decode-d3-strata/REVIEW.md](2026-11-28-taishan-decode-d3-strata/REVIEW.md)（v1 诊断轮 `190630-run` + v2 生产版 `decode-d3-strata-20261128-204200-v2-kv-fix`）
-- **已落地架构**：
+- **实验报告**：[v1/v2 报告](2026-11-28-taishan-decode-d3-strata/REVIEW.md) + [v3 零阻塞引擎与公开数据集边界报告](2026-11-28-taishan-decode-d3-strata-v3/REVIEW.md)
+- **已落地架构（v3 最终形态）**：
   1. 彻底零 Profile（无 `placement-plan.json`、无长度查表、无预热轨迹缓存），依托方向 1 原生 C++ 路由计数与流序零同步 `launch_ascend_cpu_mask_publish`。
-  2. 加载期一次性预分配 24 GiB（1024 专家）4 张量连续锁页主机 LRU 池（**0 字节 NPU HBM 预占**，保留 `max_total_num_tokens=16384`），彻底消除运行期 SMMU 锁页毛刺。
-  3. Phase 1 独立 ACL 流异步 H2D（Tier 1 `1.14 ms`）/ 在线 MXFP4→NZ（Tier 2 `1.27 ms` + 后台异步 D2H 暖机）+ Phase 2 纯原生 ACL 零同步原子提交（`52.8 μs/专家`）+ 防抖动真实成本准入。
-- **v2 完整 4 阶段 ABBA 验收（叠加在 Full-Stack v4+D1+D2 之上）**：
-  - **Cold Req 1（未知英文代码 `unseen_code_1024`）**：TTFT 代价由 v1 `+46.97 s` 压低至 `+2.76 s`（仅首次建 staging 缓冲），命中率 `44.73% → 53.77%`，`tok 400+` 已反超基线（`41.18 → 40.67 ms / 24.59 tok/s`）。
-  - **Natural Warm（冻结 1K / 冻结 4K / 未知中文主题切换 `unseen_zh_analysis_2048`）**：正反两次配对全部净提速！TPOT 分别省 **−1.08 / −2.10 / −0.86 ms**，`tok 400+` 全面达 **`24.02–24.46 tok/s`**（峰值 `24.62 tok/s`），全请求总耗时（含 TTFT）全线净减少。
-  - **2K 长解码（`prefill_4096_out2000`）**：命中率 **`28.83% → 54.55%`（+25.7 pp）**，0-miss 层 **`0.31% → 5.21%`（16.8×）**，TPOT **`45.17 → 42.51 ms`（`23.53 tok/s`，−2.66 ms）**，`tok 1000..2000` **`40.63 ms`（`24.61 tok/s`）**，非换入步 **`39.55–40.25 ms`（`24.85–25.29 tok/s`，突破 25+ tok/s）**，总耗时 **`99.44 → 94.57 s`（−4.87 s）**。
+  2. 加载期在 **NUMA Node 1** 一次性预分配 18.4 GiB（768 专家）连续锁页主机 LRU 池（**0 字节 NPU HBM 预占**，完全隔离于 Prefill v4 的 `NUMA_PAIR=2,3`，消除 TTFT 争抢）。
+  3. 后台 `Future` 异步 GGUF 拷贝 + 合并切片 `bf16` 转换 + `BD16` + 向量化 numpy 视图提交（`commit_enqueue_ms` 压低 6.7× 至 `~1 ms/commit`）。
+- **真实公开数据集边界结论（`strata-v3-20261128-220000-public-zero-stall`）**：
+  - 在冻结 `4096→1000 / 2000`（Prefill 与 Decode 重合差，基线 29%–32%）上稳定净提速 **+3.3% / +5.6%**（`1000+` 稳态 `24.00 tok/s`，总耗时省 `1.41 / 4.69 s`，TTFT 仅 `+0.09~+0.18 s`）；
+  - 但在真实异构公开数据集（`Arena-Hard v2.0` 英文编程 / 中文数学、`LongBench qasper`）1K 输出上，跨任务 Tier 1 缓存命中仅 `6%–17%`，83%–94% 走冷转换，仅与基线打平（`+0.4%~+0.8%`）或在基线高命中场景（中文数学 45.2%）上净慢 **−1.9%**。
+  - **定位结论**：单卡默认生产推荐 **Prefill v4 + Decode D1+D2 全栈合体**；单卡 `K=32` Strata 作为 **`opt-in` 特性**（服务 ≥2K 长解码/窄领域）；真实多样化负载突破 25–30+ tok/s 转向 **双卡 EP2（`K=32+32=64` 互斥热专家）**。
 
 ---
 
