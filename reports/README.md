@@ -35,6 +35,7 @@
 
 | 日期 | 报告 | 已验证的范围 |
 | --- | --- | --- |
+| 2026-11-27 | [Streaming Prefill 融合 Direct-NZ 核与异步 H2D](2026-11-27-taishan-prefill-opt/REVIEW.md) | ABBA 四次独立加载、52 条请求输出 IDs 100% 逐位一致、6.44 GB 硬件门禁 `gmm_max_abs=0.0`；1K/4K/7K TTFT 降 23.6%–25.2%（19.7–20.5→14.7–15.7s），4096→1000 TPOT 降 2.85ms、总耗时少 7.44s（−9.2%）；115 项证据及清理通过 |
 | 2026-11-27 | [Step 0 关键路径耗时拆解](2026-11-27-taishan-step0-critical-path/REVIEW.md) | 8 正式/4 预热、6 对输出 IDs 逐位一致；Prefill 93%+ 耗在 H2D(34.5%)+AscendC(23%–24%)+转置(23%–24%)+NZ(11%)；Decode CPU 核 15.1–16.5ms、桥接 5.6–5.8ms、非回调 35.7–36.0ms，每 miss ~98μs；80 项证据及清理通过 |
 | 2026-11-27 | [prefill驻留权重复用](2026-11-27-taishan-prefill-resident-reuse/REVIEW.md) | 三组36正式/12预热；相同固定集合下省去30GiB末尾H2D，TTFT少1.69/2.54秒，总耗时少3.62%/4.26%；全固定权重/输出合同及清理通过 |
 | 2026-11-27 | [驻留维护开销对照](2026-11-27-taishan-residency-ablation/REVIEW.md) | 48正式/16预热、8诊断；固定集合decode快约8%–9%，总耗时收益不稳定；准备后在线未稳定胜出，334项证据及清理通过 |

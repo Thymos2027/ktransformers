@@ -2,6 +2,16 @@
 
 更新：2026-11-27（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
 
+## 2026-11-27 深夜：Streaming Prefill 源码级优化 ABBA 验收通过（TTFT −23%–25%，长解码总耗时 −9.2%）
+
+依据 Step 0 饼图优先落地 Streaming Prefill 源码级优化（[结果报告](2026-11-27-taishan-prefill-opt/REVIEW.md)），run `prefill-opt-20261127-225945-v2-nz` 于 23:59 完整结束并复核通过：
+- **核心改动**：消除原 `reserve_slot_depool`（ND 槽）与 `npu_format_cast(29)+copy_` 的 `ND→NZ→ND` 无效往返，实现 Direct-Contiguous-`FRACTAL_NZ` 融合 AscendC 核（`mxfp4_fused_blk_nz`，4 KB 连续写）+ 独立流 32-expert 双缓冲异步 H2D 流水线（此前 v1 32B 跨步写仅 1.05× 已优雅中止并保留）。
+- **门禁与等价性**：Layer 0 全 256 专家 6.44 GB 100% 逐字节一致、`gmm_max_abs = 0.0`、单层 `454.6 → 298.1 ms (1.525×)`；`base0 → opt0 → opt1 → base1` 全部 52 条正式/预热长请求（含 4096→1000）`output_ids` 逐位一致，8/8 短功能通过，115 项证据、4 源码 SHA、温控（最高 64°C/43°C）及清理通过。
+- **ABBA 实测收益（正反两次全项改善）**：
+  - 1K / 4K / 7K TTFT：**19.70 → 14.74 s (−25.2%, 1.337×)**、**20.12 → 15.29 s (−24.0%, 1.316×)**、**20.55 → 15.70 s (−23.6%, 1.309×)**；
+  - 顺带缓解 streaming 后解码退化：64 输出 TPOT 降 **7.6–10.1 ms（+10%–15%）**，4096→1000 长解码 TPOT 从 **61.32 降至 58.47 ms（−2.85 ms / +4.9%）**，总耗时从 **81.13 降至 73.69 s（−7.44 s / −9.2%）**，请求后 HBM 少约 570 MB。
+- 下一步可继续做 **Decode 方向 1（纯 C++ NPU Graph 回调 + 原生路由计数底座）**、**Decode 方向 2（ARM64 MXFP4 多行核）** 或 **Prefill v3（进一步压低 AscendC 内循环至逼近 H2D 下限）**；尚未启动下一轮实验。
+
 ## 2026-11-27 晚：Step 0 关键路径拆解已完成并回读
 
 `step0-20261127-210434-first` 于 21:43 完整结束并独立复核，见[结果报告](2026-11-27-taishan-step0-critical-path/REVIEW.md)与[路线图](OPTIMIZATION_ROADMAP.md)。12 条 1000 输出请求（8 正式 + 4 预热）与 4 条短功能全部通过，6 对长请求输出 IDs 逐位一致，80 项证据、4 项部署源码 SHA、温控（最高 62°C/68°C）及清理核验通过（NPU 2 空闲、18082 释放、原服务停止、NPU 5 旁路保留）。

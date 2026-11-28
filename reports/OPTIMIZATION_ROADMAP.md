@@ -77,11 +77,14 @@
 
 ---
 
-### 方向 4：Streaming Prefill 固定 ~20s 压缩与双卡热专家扩展（视 Step 0 数据择机启动）
+### 方向 4：Streaming Prefill 固定 ~20s 压缩（第一阶段已完成并验收）与双卡热专家扩展
 
-- **Streaming Prefill（~20s）**：
-  - 若 Step 0 显示后处理（`int8→fp16→transpose→int8→format_cast(NZ)`）或 `TASK_QUEUE_ENABLE=1` 同步占大头：探索将转置/NZ 排布融合进 AscendC 核（`mxfp4_fused_kernel.cpp`）、验证 `TASK_QUEUE_ENABLE=0` 或事件级排序消除主机同步停顿、以及 H2D 与核计算双流流水线。
-  - 确定短输入与长输入的最优 streaming 切换阈值（补齐 1K–2K 边界）。
+- **Streaming Prefill v2 优化（已完成 ABBA 验收）**：见 [2026-11-27-taishan-prefill-opt/REVIEW.md](2026-11-27-taishan-prefill-opt/REVIEW.md)（run：`prefill-opt-20261127-225945-v2-nz`）。
+  - 发现并消除原实现 `reserve_slot_depool`（ND 槽）与 `npu_format_cast(29) + copy_` 导致的 `ND → FRACTAL_NZ → ND` 无效往返；
+  - 实现 Direct-Contiguous-`FRACTAL_NZ` 融合 AscendC 核（`mxfp4_fused_blk_nz`，4 KB 连续写直出 `FRACTAL_NZ` 槽位）+ 独立流 32-expert 双缓冲异步 H2D 流水线；
+  - **硬件门禁**：Layer 0 全 256 专家 6.44 GB 100% 逐字节一致，`gmm_max_abs = 0.0`，单层 `454.6 → 298.1 ms`（**1.525×**）；
+  - **ABBA 端到端实测**（全部 52 条请求输出 IDs 逐位一致，正反两次均改善）：1K/4K/7K TTFT 从 **19.70 / 20.12 / 20.55 s 降至 14.74 / 15.29 / 15.70 s（−23.6% 至 −25.2%，1.31–1.34×）**；顺带大幅缓解 streaming 后解码退化（64 输出 TPOT 降 7.6–10.1 ms，4096→1000 长解码 TPOT 降 **2.85 ms / +4.9%**，总耗时少 **7.44 s / −9.2%**），请求后 HBM 少 ~570 MB。
+  - **后续可选（Prefill v3）**：精简 `mxfp4_fused_fast.cpp` 内循环冗余 `PipeBarrier<PIPE_V>()` 并增大条带，继续逼近 ~160 ms/层 PCIe H2D 下限（TTFT ~10–11 s），并补齐 1K–2K streaming 切换边界。
 - **双卡 910B（128 GiB HBM）利用**：
   - 此前 TP2/K64 和静态 EP2/K32+32 均受限于静态 0–63 前缀专家或通信开销；若单卡优化见顶，再评估 **EP2 动态热专家（两卡各放 32 个不同的热专家，合计 64 热专家）**，将常驻覆盖率推向更高区间。
 
