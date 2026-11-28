@@ -1,0 +1,80 @@
+{
+  "run_id": "decode-d2-20261128-152000-neon-mxfp4",
+  "date_beijing": "2026-11-28",
+  "status": "complete",
+  "feature": "Decode Direction 1+2: Pure C++ Ascend Graph Callback + ARM64 NEON 4-row MXFP4 kernels + roofline prefetch + lock-free parallel NEON merge",
+  "hardware_gate": {
+    "passed": true,
+    "bit_exact_cases_passed": 8,
+    "bit_exact_cases_total": 8,
+    "base_ext_sha256": "9b21e209ff3cfd63fe1068b18516b686962f69b7f4f8342a4bcef366931ef8c8",
+    "opt_ext_sha256": "ab532a3c3d6fde76327502ab7b697fb56ee592be53e0eb7a4c4c36a1fd73211d",
+    "weighted_4k_base_ms": 17.091,
+    "weighted_4k_opt_ms": 10.498,
+    "weighted_4k_saved_ms": 6.593,
+    "weighted_4k_speedup": 1.628,
+    "cold_m4_base_43L_ms": 24.872,
+    "cold_m4_opt_43L_ms": 21.161,
+    "cold_m4_saved_43L_ms": 3.711
+  },
+  "parity": {
+    "passed": true,
+    "checked_requests": 24,
+    "unique_case_refs": 4
+  },
+  "verification": {
+    "artifact_count": 98,
+    "artifact_bad": 0,
+    "source_count": 2,
+    "source_match": true,
+    "thermal_samples": 636,
+    "npu2_temp_range_c": [47, 66],
+    "npu5_temp_range_c": [45, 46],
+    "npu5_power_range_w": [73.1, 74.9],
+    "cleanup_verified": true
+  },
+  "abba_long_decode_summary": {
+    "prefill_1024_out1000": {
+      "base_median_tpot_ms": 58.4265,
+      "base0_tpot_ms": 56.9969,
+      "opt_median_tpot_ms": 47.7652,
+      "opt1_tpot_ms": 47.5044,
+      "tpot_delta_ms": -10.6613,
+      "tpot_pct": -18.25,
+      "base_decode_tps": 17.1258,
+      "opt_decode_tps": 20.9363,
+      "opt1_decode_tps": 21.0507,
+      "decode_speedup": 1.2225,
+      "steady_200_1000_base_ms": 55.49,
+      "steady_200_1000_opt_ms": 44.79,
+      "steady_200_1000_opt_tps": 22.33,
+      "steady_200_1000_opt1_tps": 22.51,
+      "base_ttft_s": 19.8947,
+      "opt_ttft_s": 19.6235,
+      "ttft_delta_s": -0.2712,
+      "base_total_s": 78.2635,
+      "opt_total_s": 67.3417
+    },
+    "prefill_4096_out1000": {
+      "base_median_tpot_ms": 59.5632,
+      "base0_tpot_ms": 58.116,
+      "opt_median_tpot_ms": 48.1838,
+      "opt1_tpot_ms": 47.9995,
+      "tpot_delta_ms": -11.3794,
+      "tpot_pct": -19.1,
+      "base_decode_tps": 16.7988,
+      "opt_decode_tps": 20.7542,
+      "opt1_decode_tps": 20.8335,
+      "decode_speedup": 1.2355,
+      "steady_200_1000_base_ms": 56.92,
+      "steady_200_1000_opt_ms": 45.47,
+      "steady_200_1000_opt_tps": 21.99,
+      "steady_200_1000_opt1_tps": 22.13,
+      "base_ttft_s": 20.0841,
+      "opt_ttft_s": 20.0988,
+      "ttft_delta_s": 0.0147,
+      "base_total_s": 79.5884,
+      "opt_total_s": 68.235
+    }
+  }
+}
