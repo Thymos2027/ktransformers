@@ -736,6 +736,60 @@ class BaseMoEWrapper(_MoEBase, ABC):
         allow_pending = 1 if BaseMoEWrapper._layer_has_pending_deferred.get(self.layer_idx, False) else 0
         self.cpu_infer.sync(allow_pending)
 
+    def launch_pinned_forward_direct_ascend(
+        self,
+        hidden_states: torch.Tensor,
+        cuda_stream,
+    ) -> bool:
+        """Enqueue a pure C++ Ascend graph host callback directly on ``cuda_stream``.
+
+        Bypasses Python GIL acquisition, ``torch_npu._launch_host_func``, and the
+        ``TaskQueue`` worker thread hop during NPU graph replay. Returns ``True``
+        when enqueued, or ``False`` if the caller should fall back to the Python
+        host callback path (e.g. deferred experts enabled or non-Ascend build).
+        """
+        if self.max_deferred_experts_per_token > 0 or not hasattr(self.moe, "launch_ascend_graph_forward"):
+            return False
+        self._check_qlen_fits_cpp_buffers(hidden_states)
+        flat_hidden_states = hidden_states.view(-1, hidden_states.shape[-1])
+        (
+            input_tensor_cpu,
+            immediate_experts_ids_cpu,
+            _deferred_experts_ids_cpu,
+            weights_cpu,
+            output_cpu,
+            bsz_tensor_cpu,
+            _output_gpu,
+        ) = KExpertsCPUBuffer.get_buffer(flat_hidden_states, self.num_experts_per_tok)
+
+        current_slot = self.layer_idx % KExpertsCPUBuffer.buffer_depth
+        bsz_slot_tensor = bsz_tensor_cpu[current_slot]
+        ids_slot = immediate_experts_ids_cpu[current_slot]
+        weights_slot = weights_cpu[current_slot]
+        input_slot = input_tensor_cpu[current_slot]
+        output_slot = output_cpu[current_slot]
+
+        # Retain tensor owners for the lifetime of the captured graph so raw pointers
+        # stored inside AscendGraphDirectContext can never dangle even if temp_buffer rotates.
+        refs = getattr(self, "_ascend_graph_pinned_refs", None)
+        if refs is None:
+            refs = []
+            self._ascend_graph_pinned_refs = refs
+        refs.append((bsz_slot_tensor, ids_slot, weights_slot, input_slot, output_slot))
+
+        BaseMoEWrapper._layer_has_pending_deferred[self.layer_idx] = False
+        self.moe.launch_ascend_graph_forward(
+            int(cuda_stream),
+            bsz_slot_tensor.data_ptr(),
+            ids_slot.size(-1),
+            ids_slot.data_ptr(),
+            weights_slot.data_ptr(),
+            input_slot.data_ptr(),
+            output_slot.data_ptr(),
+            False,
+        )
+        return True
+
     def submit_forward(
         self,
         hidden_states: torch.Tensor,

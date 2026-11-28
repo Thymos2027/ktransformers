@@ -483,6 +483,59 @@ void bind_moe_module(py::module_& moe_module, const char* name) {
       .def("load_weights", &MoeClass::load_weights)
       .def("forward", &MoeClass::forward_binding);
 
+#if defined(KTRANSFORMERS_USE_ASCEND_NPU)
+  // Pure C++ Ascend graph host callback: enqueues aclrtLaunchCallback(ACL_CALLBACK_BLOCK)
+  // directly on the captured stream so graph replay invokes MoeClass::forward() on the ACL
+  // report thread with zero Python GIL acquisition, zero TaskQueue thread-hop, and zero
+  // per-token heap allocations. Caller must have already subscribed the stream to a report
+  // thread (e.g. via torch_npu.npu._subscribe_report).
+  struct AscendGraphDirectContext {
+    std::shared_ptr<MoeClass> moe;
+    int* qlen_ptr;
+    int k;
+    const int64_t* expert_ids;
+    const float* weights;
+    const void* input;
+    void* output;
+    bool incremental;
+  };
+  auto ascend_direct_cb = +[](void* user_data) {
+    auto* ctx = static_cast<AscendGraphDirectContext*>(user_data);
+    ctx->moe->forward(ctx->qlen_ptr, ctx->k, ctx->expert_ids, ctx->weights, ctx->input, ctx->output, ctx->incremental);
+  };
+  moe_cls.def(
+      "launch_ascend_graph_forward",
+      [ascend_direct_cb](std::shared_ptr<MoeClass> moe, intptr_t stream_handle, intptr_t qlen_ptr, int k,
+                         intptr_t expert_ids, intptr_t weights, intptr_t input, intptr_t output,
+                         bool incremental) {
+        static std::mutex ctx_mu;
+        static std::vector<std::unique_ptr<AscendGraphDirectContext>> ctx_store;
+        auto ctx = std::make_unique<AscendGraphDirectContext>(AscendGraphDirectContext{
+            std::move(moe),
+            reinterpret_cast<int*>(qlen_ptr),
+            k,
+            reinterpret_cast<const int64_t*>(expert_ids),
+            reinterpret_cast<const float*>(weights),
+            reinterpret_cast<const void*>(input),
+            reinterpret_cast<void*>(output),
+            incremental,
+        });
+        AscendGraphDirectContext* raw = ctx.get();
+        {
+          std::lock_guard<std::mutex> lock(ctx_mu);
+          ctx_store.push_back(std::move(ctx));
+        }
+        aclError err = aclrtLaunchCallback(
+            ascend_direct_cb, raw, ACL_CALLBACK_BLOCK, reinterpret_cast<aclrtStream>(stream_handle));
+        if (err != ACL_SUCCESS) {
+          throw std::runtime_error("aclrtLaunchCallback(ACL_CALLBACK_BLOCK) failed with code " +
+                                   std::to_string(static_cast<int>(err)));
+        }
+      },
+      py::arg("stream_handle"), py::arg("qlen_ptr"), py::arg("k"), py::arg("expert_ids"), py::arg("weights"),
+      py::arg("input"), py::arg("output"), py::arg("incremental") = false);
+#endif
+
   if constexpr (requires(MoeClass& instance) {
                   instance.profile_snapshot();
                   instance.reset_profile();
@@ -668,7 +721,7 @@ PYBIND11_MODULE(kt_kernel_ext, m) {
       .def(py::init<int>())
       .def(py::init<WorkerPoolConfig>())
       .def("submit", &CPUInfer::submit)
-      .def("sync", &CPUInfer::sync, py::arg("allow_n_pending") = 0)
+      .def("sync", &CPUInfer::sync, py::arg("allow_n_pending") = 0, py::call_guard<py::gil_scoped_release>())
       .def_readwrite("backend_", &CPUInfer::backend_)
 #ifndef KTRANSFORMERS_CPU_ONLY
       .def("sync_with_cuda_stream", &CPUInfer::sync_with_cuda_stream, py::arg("user_cuda_stream"),
