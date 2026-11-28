@@ -1,0 +1,68 @@
+{
+  "run_id": "decode-d1-20261128-134600-cpp-cb",
+  "date_beijing": "2026-11-28",
+  "status": "complete",
+  "feature": "Decode Direction 1: Pure C++ Ascend Graph aclrtLaunchCallback + lock-free WorkerPool + stack CPUInfer::sync + 0-miss fast path",
+  "hardware_gate": {
+    "passed": true,
+    "bit_exact_cases_passed": 8,
+    "bit_exact_cases_total": 8,
+    "base_ext_sha256": "9b21e209ff3cfd63fe1068b18516b686962f69b7f4f8342a4bcef366931ef8c8",
+    "opt_ext_sha256": "84093f91608e1e2c6d7949cfbb9df09dc13bb4d2981930e37983dc5373873cff",
+    "weighted_4k_base_ms": 16.863,
+    "weighted_4k_opt_ms": 12.786,
+    "weighted_4k_saved_ms": 4.077,
+    "weighted_4k_speedup": 1.319
+  },
+  "parity": {
+    "passed": true,
+    "checked_requests": 32,
+    "unique_case_refs": 4
+  },
+  "verification": {
+    "artifact_count": 105,
+    "artifact_bad": 0,
+    "source_count": 2,
+    "source_match": true,
+    "thermal_samples": 777,
+    "npu2_temp_range_c": [48, 67],
+    "npu5_temp_range_c": [46, 47],
+    "npu5_power_range_w": [73.4, 75.1],
+    "cleanup_verified": true,
+    "opt_idle_worker_ticks_2s": 0
+  },
+  "abba_long_decode_summary": {
+    "prefill_1024_out1000": {
+      "base_median_tpot_ms": 57.2357,
+      "opt_median_tpot_ms": 51.1067,
+      "tpot_delta_ms": -6.129,
+      "tpot_pct": -10.71,
+      "base_decode_tps": 17.4719,
+      "opt_decode_tps": 19.5672,
+      "decode_speedup": 1.1199,
+      "steady_200_1000_base_ms": 54.45,
+      "steady_200_1000_opt_ms": 48.03,
+      "steady_200_1000_opt_tps": 20.82,
+      "base_ttft_s": 20.4783,
+      "opt_ttft_s": 22.6444,
+      "base_total_s": 77.6575,
+      "opt_total_s": 73.7008
+    },
+    "prefill_4096_out1000": {
+      "base_median_tpot_ms": 57.7876,
+      "opt_median_tpot_ms": 50.7322,
+      "tpot_delta_ms": -7.0554,
+      "tpot_pct": -12.21,
+      "base_decode_tps": 17.3048,
+      "opt_decode_tps": 19.7124,
+      "decode_speedup": 1.1391,
+      "steady_200_1000_base_ms": 55.51,
+      "steady_200_1000_opt_ms": 48.46,
+      "steady_200_1000_opt_tps": 20.63,
+      "base_ttft_s": 20.8001,
+      "opt_ttft_s": 23.465,
+      "base_total_s": 78.5306,
+      "opt_total_s": 74.1472
+    }
+  }
+}

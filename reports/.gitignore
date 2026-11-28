@@ -1,0 +1,9 @@
+# Raw experiment runs, downloaded remote artifacts, and local caches
+*/runs/
+*/.source-cache/
+*/.validation/
+*/mxfp4-kernel/
+**/__pycache__/
+*.pyc
+*.log
+background-launch*.json
