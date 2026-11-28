@@ -73,7 +73,7 @@ def main(root):
             dict(
                 before=IDENTITIES,
                 after=after,
-                feature='Streaming Prefill opt: fused direct-ND-transpose AscendC kernel + async chunked H2D stream',
+                feature='Streaming Prefill opt v3: fused direct-FRACTAL_NZ-transpose AscendC kernel + async chunked H2D stream',
                 tp=1,
                 ep=1,
                 max_running_requests=1,

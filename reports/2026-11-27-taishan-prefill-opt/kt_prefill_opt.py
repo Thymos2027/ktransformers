@@ -21,7 +21,7 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 ENABLED = os.environ.get('KT_PREFILL_OPT') == '1'
-CHUNK = int(os.environ.get('KT_PREFILL_OPT_CHUNK', '32'))
+CHUNK = int(os.environ.get('KT_PREFILL_OPT_CHUNK', '16'))
 BLOCKDIM = int(os.environ.get('KT_PREFILL_OPT_BLOCKDIM', '40'))
 _FP4 = np.array([0, 0.5, 1, 1.5, 2, 3, 4, 6, 0, -0.5, -1, -1.5, -2, -3, -4, -6], np.float32)
 
@@ -117,10 +117,10 @@ def _ensure_state(dev, E, H, I):
     lutLo = torch.from_numpy(_FP4[b & 0xF].astype(np.float32)).to(dev)
     lutHi = torch.from_numpy(_FP4[(b >> 4) & 0xF].astype(np.float32)).to(dev)
     lutE8 = torch.from_numpy(((b.astype(np.uint32)) << 23).view(np.float32).astype(np.float32)).to(dev)
-    j = np.arange(512, dtype=np.int64)
+    j = np.arange(1024, dtype=np.int64)
     scOff = torch.from_numpy(((j >> 4) * 4).astype(np.uint32)).to(dev)
     codeOff = torch.from_numpy((((j // 16) * 17 + 1 + (j % 16)) * 2).astype(np.uint32)).to(dev)
-    nb_idx = np.arange(32, dtype=np.int64)
+    nb_idx = np.arange(64, dtype=np.int64)
     scaleOff = torch.from_numpy(((nb_idx * 17) * 2).astype(np.uint32)).to(dev)
 
     # Max chunk bytes: w13 chunk [CHUNK, 2*I, (H//32)*17]
@@ -174,9 +174,9 @@ def convert_layer_async_pinned(host_b13, host_b2, slot13, slot2, H, I, dev):
     if host_b13.shape != (E, 2 * I, (H // 32) * 17) or host_b2.shape != (E, H, (I // 32) * 17):
         raise ValueError(f'Unexpected GGUF block shapes: {host_b13.shape}, {host_b2.shape}')
     if slot13 is None or slot2 is None:
-        raise RuntimeError('KT_PREFILL_OPT requires pre-reserved ND streaming slots')
-    if H % 1024 != 0 or I % 1024 != 0 or (2 * I) % 32 != 0 or H % 32 != 0:
-        raise ValueError(f'Unsupported dimensions for fused direct-ND kernel: H={H}, I={I}')
+        raise RuntimeError('KT_PREFILL_OPT requires pre-reserved FRACTAL_NZ streaming slots')
+    if H % 2048 != 0 or I % 2048 != 0 or H > 4096 or I > 4096 or (2 * I) % 32 != 0 or H % 32 != 0:
+        raise ValueError(f'Unsupported dimensions for v3 fused direct-FRACTAL_NZ kernel: H={H}, I={I}')
 
     lib = get_lib()
     st = _ensure_state(dev, E, H, I)

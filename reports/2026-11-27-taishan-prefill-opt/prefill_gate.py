@@ -36,7 +36,7 @@ def startup(log, phase):
         KT_STREAM_WARMUP='0',
         KT_DECODE_RESIDENCY='0',
         KT_PREFILL_OPT='1' if is_opt else '0',
-        KT_PREFILL_OPT_CHUNK='32',
+        KT_PREFILL_OPT_CHUNK='16',
         KT_PREFILL_OPT_BLOCKDIM='40',
         TASK_QUEUE_ENABLE='1',
     )
