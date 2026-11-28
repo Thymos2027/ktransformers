@@ -15,6 +15,7 @@
 #if defined(KTRANSFORMERS_ENABLE_CPPTRACE)
 #include <cpptrace/cpptrace.hpp>
 #endif
+#include <atomic>
 #include <csignal>
 #include <cstddef>
 #include <cstring>
@@ -481,7 +482,10 @@ void bind_moe_module(py::module_& moe_module, const char* name) {
                &MoeBindings::ForwardBindings::cpuinfer_interface))
       .def("warm_up", &MoeClass::warm_up)
       .def("load_weights", &MoeClass::load_weights)
-      .def("forward", &MoeClass::forward_binding);
+      .def("forward", &MoeClass::forward_binding)
+      .def("set_route_stats_enabled", &MoeClass::set_route_stats_enabled, py::arg("enabled"))
+      .def("reset_route_stats", &MoeClass::reset_route_stats)
+      .def("consume_route_stats", &MoeClass::consume_route_stats);
 
 #if defined(KTRANSFORMERS_USE_ASCEND_NPU)
   // Pure C++ Ascend graph host callback: enqueues aclrtLaunchCallback(ACL_CALLBACK_BLOCK)
@@ -709,6 +713,44 @@ PYBIND11_MODULE(kt_kernel_ext, m) {
         "Stop the ACL callback worker thread.");
   m.def("is_ascend_callback_worker_running", &kt::ascend::callback_worker_running,
         "True iff the ACL callback worker is started and dispatching reports.");
+  m.def(
+      "launch_ascend_cpu_mask_publish",
+      [](intptr_t stream_handle, const std::vector<intptr_t>& dst_ptrs, const std::vector<py::bytes>& payloads) {
+        if (dst_ptrs.size() != payloads.size()) {
+          throw std::invalid_argument("dst_ptrs and payloads must have identical length");
+        }
+        struct AscendCpuMaskBatch {
+          std::vector<void*> dsts;
+          std::vector<std::vector<uint8_t>> data;
+        };
+        auto batch = std::make_unique<AscendCpuMaskBatch>();
+        batch->dsts.reserve(dst_ptrs.size());
+        batch->data.reserve(payloads.size());
+        for (size_t i = 0; i < dst_ptrs.size(); ++i) {
+          std::string s = payloads[i];
+          batch->dsts.push_back(reinterpret_cast<void*>(dst_ptrs[i]));
+          batch->data.emplace_back(s.begin(), s.end());
+        }
+        auto cb = +[](void* user_data) {
+          std::unique_ptr<AscendCpuMaskBatch> b(static_cast<AscendCpuMaskBatch*>(user_data));
+          for (size_t i = 0; i < b->dsts.size(); ++i) {
+            if (b->dsts[i] && !b->data[i].empty()) {
+              std::memcpy(b->dsts[i], b->data[i].data(), b->data[i].size());
+            }
+          }
+          std::atomic_thread_fence(std::memory_order_release);
+        };
+        AscendCpuMaskBatch* raw = batch.release();
+        aclError err = aclrtLaunchCallback(
+            cb, raw, ACL_CALLBACK_BLOCK, reinterpret_cast<aclrtStream>(stream_handle));
+        if (err != ACL_SUCCESS) {
+          delete raw;
+          throw std::runtime_error("aclrtLaunchCallback(cpu_mask_publish) failed with code " +
+                                   std::to_string(static_cast<int>(err)));
+        }
+      },
+      py::arg("stream_handle"), py::arg("dst_ptrs"), py::arg("payloads"),
+      "Enqueue a stream-ordered blocking ACL host callback to atomically publish CPU masks.");
 #endif
   py::class_<WorkerPool>(m, "WorkerPool").def(py::init<int>());
   py::class_<WorkerPoolConfig>(m, "WorkerPoolConfig")

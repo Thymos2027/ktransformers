@@ -3,6 +3,7 @@
 
 // #define CHECK
 
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -10,6 +11,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <type_traits>
 #include <vector>
 
@@ -44,6 +46,38 @@ class TP_MOE_Common : public MoE_Interface {
 
   bool weights_loaded = false;
 
+  // Zero-overhead native decode routing counter (single-owner logical entry,
+  // before NUMA fanout and before 0-miss short-circuit). Atomic exchange lets
+  // Python consume window counts lock-free even under overlap scheduling.
+  std::atomic<bool> route_stats_enabled_{false};
+  std::unique_ptr<std::atomic<uint32_t>[]> route_counts_;
+  std::atomic<uint64_t> route_steps_{0};
+  std::atomic<uint64_t> route_choices_{0};
+  std::atomic<uint64_t> route_hits_{0};
+  std::atomic<uint64_t> route_zero_miss_steps_{0};
+
+  inline void record_decode_route(int k, const int64_t* expert_ids) {
+    const int n_exp = config.expert_num;
+    uint64_t hits = 0;
+    for (int i = 0; i < k; ++i) {
+      const int64_t eid = expert_ids[i];
+      if (eid >= 0 && eid < n_exp) {
+        route_counts_[eid].fetch_add(1, std::memory_order_relaxed);
+        if (config.should_skip_expert(eid)) {
+          hits += 1;
+        }
+      }
+    }
+    route_steps_.fetch_add(1, std::memory_order_relaxed);
+    route_choices_.fetch_add(static_cast<uint64_t>(k), std::memory_order_relaxed);
+    if (hits) {
+      route_hits_.fetch_add(hits, std::memory_order_relaxed);
+    }
+    if (hits == static_cast<uint64_t>(k)) {
+      route_zero_miss_steps_.fetch_add(1, std::memory_order_relaxed);
+    }
+  }
+
 #ifdef FORWARD_TIME_REPORT
   size_t forward_time_sum_ns = 0;
   size_t forward_count = 0;
@@ -64,6 +98,12 @@ class TP_MOE_Common : public MoE_Interface {
     }
 
     this->config = config;
+    if (config.expert_num > 0) {
+      route_counts_ = std::make_unique<std::atomic<uint32_t>[]>(config.expert_num);
+      for (int i = 0; i < config.expert_num; ++i) {
+        route_counts_[i].store(0, std::memory_order_relaxed);
+      }
+    }
     tp_count = config.pool->config.subpool_count;
     if (config.intermediate_size % tp_count != 0) {
       printf("intermediate_size %d, tp count %d\n", config.intermediate_size, tp_count);
@@ -207,6 +247,9 @@ class TP_MOE_Common : public MoE_Interface {
     auto start = std::chrono::high_resolution_clock::now();
 #endif
     int qlen = *qlen_ptr;
+    if (qlen == 1 && route_stats_enabled_.load(std::memory_order_relaxed)) [[unlikely]] {
+      record_decode_route(k, expert_ids);
+    }
     if (maybe_zero_empty_output(qlen, k, expert_ids, output, incremental)) {
       return;
     }
@@ -246,6 +289,36 @@ class TP_MOE_Common : public MoE_Interface {
         forward_time, end.time_since_epoch().count() / 1000 % 100000000, band_width, average_bandwidth, GFLOPS,
         numa_node_of_cpu(sched_getcpu()));
 #endif
+  }
+
+  void set_route_stats_enabled(bool enabled) {
+    route_stats_enabled_.store(enabled, std::memory_order_release);
+  }
+
+  void reset_route_stats() {
+    route_steps_.store(0, std::memory_order_relaxed);
+    route_choices_.store(0, std::memory_order_relaxed);
+    route_hits_.store(0, std::memory_order_relaxed);
+    route_zero_miss_steps_.store(0, std::memory_order_relaxed);
+    if (route_counts_) {
+      for (int i = 0; i < config.expert_num; ++i) {
+        route_counts_[i].store(0, std::memory_order_relaxed);
+      }
+    }
+  }
+
+  std::tuple<uint64_t, uint64_t, uint64_t, uint64_t, std::vector<uint32_t>> consume_route_stats() {
+    std::vector<uint32_t> out(config.expert_num > 0 ? static_cast<size_t>(config.expert_num) : 0, 0);
+    if (route_counts_) {
+      for (int i = 0; i < config.expert_num; ++i) {
+        out[static_cast<size_t>(i)] = route_counts_[i].exchange(0, std::memory_order_acq_rel);
+      }
+    }
+    const uint64_t steps = route_steps_.exchange(0, std::memory_order_acq_rel);
+    const uint64_t choices = route_choices_.exchange(0, std::memory_order_acq_rel);
+    const uint64_t hits = route_hits_.exchange(0, std::memory_order_acq_rel);
+    const uint64_t zmiss = route_zero_miss_steps_.exchange(0, std::memory_order_acq_rel);
+    return {steps, choices, hits, zmiss, std::move(out)};
   }
 
   virtual void load_weights() = 0;

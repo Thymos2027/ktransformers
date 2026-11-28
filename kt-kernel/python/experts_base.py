@@ -790,6 +790,19 @@ class BaseMoEWrapper(_MoEBase, ABC):
         )
         return True
 
+    def set_route_stats_enabled(self, enabled: bool) -> None:
+        if hasattr(self.moe, "set_route_stats_enabled"):
+            self.moe.set_route_stats_enabled(bool(enabled))
+
+    def reset_route_stats(self) -> None:
+        if hasattr(self.moe, "reset_route_stats"):
+            self.moe.reset_route_stats()
+
+    def consume_route_stats(self):
+        if hasattr(self.moe, "consume_route_stats"):
+            return self.moe.consume_route_stats()
+        return (0, 0, 0, 0, [])
+
     def submit_forward(
         self,
         hidden_states: torch.Tensor,
