@@ -1,6 +1,9 @@
 # DeepSeek-V4-Flash（KT-Kernel + SGLang / Ascend 910B + Kunpeng 920）源码级性能优化路线图
 
-更新：2026-11-27（北京时间）。执行状态见[研究状态](RESEARCH_STATUS.md)，实验验收口径见[研究计划](RESEARCH_PLAN.md)，已核验成果见[阶段成果](RESEARCH_OUTCOMES.md)。
+更新：2026-11-28（北京时间）。执行状态见[研究状态](RESEARCH_STATUS.md)，实验验收口径见[研究计划](RESEARCH_PLAN.md)，已核验成果见[阶段成果](RESEARCH_OUTCOMES.md)。
+
+> [!TIP]
+> **2026-11-28 全线突破进度**：Prefill v4（TTFT `~20.1s → 9.45–9.84s`，2.0×）、Decode 方向 1+2（TPOT `~59ms → 47.8–48.2ms`，DDR4 屋顶线 96%–100%）、**「Prefill v4 + Decode D1+D2」全栈合体**（100% Bit-Exact，`1024/4096→1000` TTFT `9.45/9.69s`、TPOT `44.64/46.67ms`、稳态 `22.2–23.2 tok/s`）以及 **方向 3：Strata v2 通用在线热专家驻留**（零 Profile，4K→2K 长解码稳态 `24.61 tok/s`、非换入步突破 `25.0–25.3 tok/s`）均已完成受保护实测验收！
 
 ## 1. 目标与核心判断
 
@@ -37,56 +40,45 @@
 
 ---
 
-### 方向 1：CPU-NPU 桥接与快路径底座优化（高确定性、Strata 前置）
+### 方向 1：CPU-NPU 桥接与快路径底座优化（已完成并验收）
 
-- **目标源码**：
-  - `kt-kernel/cpu_backend/ascend_callback_worker.cpp`、`kt-kernel/ext_bindings.cpp`、`kt-kernel/python/experts_base.py`
-  - `kt-kernel/operators/moe-tp.hpp`、`kt-kernel/operators/llamafile/moe.hpp`
-  - SGLang `python/sglang/srt/layers/moe/kt_ep_wrapper.py`
-- **具体改造**：
-  1. **纯 C++ NPU Graph Host Callback**：将 decode graph 每层回调直接绑定到 C++ `forward` 入口，消除每 token 43 次 Python GIL 争抢、`KExpertsCPUBuffer.get_buffer` 字典查询与 pybind 对象构造。
-  2. **0-miss 全命中层入口短路**：在 `TP_MOE_Common::forward` 逻辑入口先检查 `k` 个专家是否全部命中 `gpu_experts_mask`；若全命中，直接清零输出并返回，**跳过 `do_numa_job`、跳过 4 NUMA 输入量化、跳过线程池唤醒和 `merge_results`**。
-  3. **消除 4 NUMA 重复输入量化**：在 `TP_MOE_Common::forward`（或统一准备阶段）只做一次 `bf16 → fp32 → Q8_0` 量化，共享给 4 个 NUMA 分片。
-  4. **零开销原生路由计数器**：在 `TP_MOE_Common::forward` 逻辑入口（4 NUMA 分发前）做每层 256 槽原子/单线程累计，按窗口批量导出给 Python 策略层，彻底消除 [驻留对照](2026-11-27-taishan-residency-ablation/REVIEW.md) 中约 1 ms/token 的 Python 观察开销，同时避免 4 个 NUMA 池重复计数。
-- **验收**：输出 IDs / 数值与基线一致（或严格可核对），端到端 TPOT 稳定下降，且为方向 3 提供零额外开销的观察和 0-miss 放大器。
+- **实验报告**：[2026-11-28-taishan-decode-d1-cpp-callback/REVIEW.md](2026-11-28-taishan-decode-d1-cpp-callback/REVIEW.md)
+- **已落地改造**：纯 C++ `aclrtLaunchCallback` NPU Graph 回调（43/43 层零 Python GIL）、无锁 Dekker `WorkerPool`、0-miss 入口短路、单次输入量化、以及 `TP_MOE_Common::forward` 逻辑入口无锁原生路由计数器（`+0.061 ms/tok`）与流序原子 CPU mask 发布（`launch_ascend_cpu_mask_publish`）。
+- **验收**：全链路 100% Bit-Exact，`1024/4096→1000` TPOT 降至 `51.11 / 50.73 ms`。
 
 ---
 
-### 方向 2：Kunpeng 920 ARM64 MXFP4 内核与并行调度优化（全负载普适收益）
+### 方向 2：Kunpeng 920 ARM64 MXFP4 内核与并行调度优化（已完成并验收）
 
-- **目标源码**：
-  - `kt-kernel/third_party_patches/llama.cpp/0001-ggml-mxfp4-type.patch`（`ggml_vec_dot_mxfp4_q8_0`）
-  - `kt-kernel/operators/llamafile/moe.hpp`、`kt-kernel/operators/common.hpp`、`kt-kernel/cpu_backend/worker_pool.cpp`
-- **具体改造（依据 Step 0 中 `quant`/`gateup`/`down` 占比微调）**：
-  1. **多行 NEON MXFP4×Q8_0 点积（`nrc=2/4`）**：当前仅 `nrc=1` 逐行计算，每行重读 `Q8_0` 激活；改为多行并行加载激活并复用寄存器，配合无分支 E8M0 转 FP32（消除内循环 `if (x < 2)` 分支与冗余标量乘法）与更优预取距离。
-  2. **融合 `gate`/`up` 激活访问与块大小调优**：当前 `m_block=4` 粒度偏细、任务数多，且 `gate_proj` 与 `up_proj` 各自独立调用 `llamafile_sgemm`；评估更大 `m_block`（如 8/16/32）和同块内复用输入向量，减少线程同步与调度开销。
-  3. **NUMA 放置与线程数/池数对照**：结合 [教程基准](2026-11-26-taishan-tutorial-benchmark/REVIEW.md) 遗留假设，系统对照 32/1、64/2、96/4 与权重/进程 NUMA 绑定，消除跨 NUMA 带宽退化与运行间漂移。
-- **优势**：不依赖特定 prompt、不占额外 HBM、冷启动即生效，对短/长/多轮全场景有效，属于 `kt-kernel` 核心上游 PR 级贡献。
+- **实验报告**：[2026-11-28-taishan-decode-d2-neon-mxfp4/REVIEW.md](2026-11-28-taishan-decode-d2-neon-mxfp4/REVIEW.md)
+- **已落地改造**：ARM64 NEON 4 行 `MXFP4 × Q8_0` 微内核、`m_block=8` 原子量化 `gateup`（达 DDR4 屋顶线 ~100%）、连续 4 行屋顶线预取 `down`（达 DDR4 屋顶线 ~96%）、无锁 16 路并行 NEON `merge_results`（2.75×）与无伪共享原子 `InNumaPool`。
+- **验收**：`decode-d2-20261128-152000-neon-mxfp4` 24/24 请求 100% Bit-Exact，`1024/4096→1000` TPOT 降至 **`47.77 / 48.18 ms`**（稳态 **`22.0–22.5 tok/s`**）。
+- **全栈合体终测（Prefill v4 + Decode D1+D2）**：[2026-11-28-taishan-fullstack-v4-d1d2/REVIEW.md](2026-11-28-taishan-fullstack-v4-d1d2/REVIEW.md)（run：`fullstack-v4-d1d2-20261128-175600-final`，`base0/opt0/opt1` 24/24 请求 100% Bit-Exact）。ARM64 `STNP` 消除预填后 L2/L3 污染带来「1+1>2」协同：`1024/4096→1000` TTFT **`9.45 / 9.69 s`（2.07–2.08×）**、TPOT **`44.64 / 46.67 ms`（稳态 `22.2–23.2 tok/s`）**、总耗时 **−28.7% 至 −29.8%**、HBM 再省 **370 MB**。
 
 ---
 
-### 方向 3：Strata 风格通用在线专家驻留（面向未知请求、长解码与多轮对话）
+### 方向 3：Strata 风格通用在线专家驻留（已完成 v1/v2 ABBA 验收）
 
-- **详细执行方案**：见 [2026-11-27-taishan-generic-residency/README.md](2026-11-27-taishan-generic-residency/README.md)
-- **在方向 1 底座上的分步落地**：
-  1. **去 profile 完整生命周期**：以当前请求 prefill top-K 初始化 decode，移除 `placement-plan.json`、长度查表和历史 42.73 GiB 预备缓存；短输入统一正常初始化。
-  2. **时间成本准入闭环（同步安全版）**：读取方向 1 的原生窗口路由统计，基于 Step 0 标定的“单专家 CPU 关键路径节省时间 vs 准备/H2D/发布成本”决定是否换入；引入滞回、最短驻留期与冷却，允许整窗口 0 换入。
-  3. **冷准备成本最小化与有界缓存**：利用 streaming prefill 已经转好全层 256 专家 W8A8-NZ 的机会，评估按字节有界地 D2H 留存 runner-up 候选（如 rank 33–64）或自然暖机 LRU 缓存，避免在 decode 阶段抢占 NPU 做 MXFP4→NZ 转换（所有额外 D2H 与 TTFT 均如实计入总耗时）。
-  4. **安全异步化（借鉴 Strata + vLLM-Ascend PR #18604）**：同步闭环验证净收益后，引入独立传输流 + 逐层完成事件 + 槽版本保护，做到未就绪直接回退 CPU、旧读者读完再覆盖、复制完成再原子一致发布 CPU mask 与 NPU `logical_to_gpu_index`，且保持 NPU graph 捕获地址不变。
-- **验收负载升级**：除冻结单轮长请求外，纳入**未参与调参的多任务请求、同长度不同内容请求、以及多轮/主题切换与 2K–4K 长输出**，分别报告首个请求冷成本与自然暖成本。
+- **详细执行方案**：[2026-11-27-taishan-generic-residency/README.md](2026-11-27-taishan-generic-residency/README.md)
+- **实验报告**：[2026-11-28-taishan-decode-d3-strata/REVIEW.md](2026-11-28-taishan-decode-d3-strata/REVIEW.md)（v1 诊断轮 `190630-run` + v2 生产版 `decode-d3-strata-20261128-204200-v2-kv-fix`）
+- **已落地架构**：
+  1. 彻底零 Profile（无 `placement-plan.json`、无长度查表、无预热轨迹缓存），依托方向 1 原生 C++ 路由计数与流序零同步 `launch_ascend_cpu_mask_publish`。
+  2. 加载期一次性预分配 24 GiB（1024 专家）4 张量连续锁页主机 LRU 池（**0 字节 NPU HBM 预占**，保留 `max_total_num_tokens=16384`），彻底消除运行期 SMMU 锁页毛刺。
+  3. Phase 1 独立 ACL 流异步 H2D（Tier 1 `1.14 ms`）/ 在线 MXFP4→NZ（Tier 2 `1.27 ms` + 后台异步 D2H 暖机）+ Phase 2 纯原生 ACL 零同步原子提交（`52.8 μs/专家`）+ 防抖动真实成本准入。
+- **v2 完整 4 阶段 ABBA 验收（叠加在 Full-Stack v4+D1+D2 之上）**：
+  - **Cold Req 1（未知英文代码 `unseen_code_1024`）**：TTFT 代价由 v1 `+46.97 s` 压低至 `+2.76 s`（仅首次建 staging 缓冲），命中率 `44.73% → 53.77%`，`tok 400+` 已反超基线（`41.18 → 40.67 ms / 24.59 tok/s`）。
+  - **Natural Warm（冻结 1K / 冻结 4K / 未知中文主题切换 `unseen_zh_analysis_2048`）**：正反两次配对全部净提速！TPOT 分别省 **−1.08 / −2.10 / −0.86 ms**，`tok 400+` 全面达 **`24.02–24.46 tok/s`**（峰值 `24.62 tok/s`），全请求总耗时（含 TTFT）全线净减少。
+  - **2K 长解码（`prefill_4096_out2000`）**：命中率 **`28.83% → 54.55%`（+25.7 pp）**，0-miss 层 **`0.31% → 5.21%`（16.8×）**，TPOT **`45.17 → 42.51 ms`（`23.53 tok/s`，−2.66 ms）**，`tok 1000..2000` **`40.63 ms`（`24.61 tok/s`）**，非换入步 **`39.55–40.25 ms`（`24.85–25.29 tok/s`，突破 25+ tok/s）**，总耗时 **`99.44 → 94.57 s`（−4.87 s）**。
 
 ---
 
-### 方向 4：Streaming Prefill 固定 ~20s 压缩（第一阶段已完成并验收）与双卡热专家扩展
+### 方向 4：Streaming Prefill 固定 ~20s 压缩（v4 已逼近 PCIe 物理极限）与双卡热专家扩展
 
-- **Streaming Prefill v2 优化（已完成 ABBA 验收）**：见 [2026-11-27-taishan-prefill-opt/REVIEW.md](2026-11-27-taishan-prefill-opt/REVIEW.md)（run：`prefill-opt-20261127-225945-v2-nz`）。
-  - 发现并消除原实现 `reserve_slot_depool`（ND 槽）与 `npu_format_cast(29) + copy_` 导致的 `ND → FRACTAL_NZ → ND` 无效往返；
-  - 实现 Direct-Contiguous-`FRACTAL_NZ` 融合 AscendC 核（`mxfp4_fused_blk_nz`，4 KB 连续写直出 `FRACTAL_NZ` 槽位）+ 独立流 32-expert 双缓冲异步 H2D 流水线；
-  - **硬件门禁**：Layer 0 全 256 专家 6.44 GB 100% 逐字节一致，`gmm_max_abs = 0.0`，单层 `454.6 → 298.1 ms`（**1.525×**）；
-  - **ABBA 端到端实测**（全部 52 条请求输出 IDs 逐位一致，正反两次均改善）：1K/4K/7K TTFT 从 **19.70 / 20.12 / 20.55 s 降至 14.74 / 15.29 / 15.70 s（−23.6% 至 −25.2%，1.31–1.34×）**；顺带大幅缓解 streaming 后解码退化（64 输出 TPOT 降 7.6–10.1 ms，4096→1000 长解码 TPOT 降 **2.85 ms / +4.9%**，总耗时少 **7.44 s / −9.2%**），请求后 HBM 少 ~570 MB。
-  - **后续可选（Prefill v3）**：精简 `mxfp4_fused_fast.cpp` 内循环冗余 `PipeBarrier<PIPE_V>()` 并增大条带，继续逼近 ~160 ms/层 PCIe H2D 下限（TTFT ~10–11 s），并补齐 1K–2K streaming 切换边界。
-- **双卡 910B（128 GiB HBM）利用**：
-  - 此前 TP2/K64 和静态 EP2/K32+32 均受限于静态 0–63 前缀专家或通信开销；若单卡优化见顶，再评估 **EP2 动态热专家（两卡各放 32 个不同的热专家，合计 64 热专家）**，将常驻覆盖率推向更高区间。
+- **Streaming Prefill v2 → v4 演进（已完成验收）**：
+  - v2：[2026-11-27-taishan-prefill-opt/REVIEW.md](2026-11-27-taishan-prefill-opt/REVIEW.md)（Direct-Contiguous-`FRACTAL_NZ` + 异步双缓冲 H2D，`454.6 → 298.1 ms/层`，TTFT `14.7–15.7 s`）。
+  - v4：[2026-11-28-taishan-prefill-v4-numa/REVIEW.md](2026-11-28-taishan-prefill-v4-numa/REVIEW.md)（消除内循环冗余 `PipeBarrier` + `chunk=8` 提前 Chunk-0 H2D + NUMA 分离 ARM64 `STNP` 常驻拷贝线程池，`406.0 → 139.5 ms/层` 达 PCIe Gen4 屋顶线 95.8%，端到端 TTFT **`9.45–10.4 s` / `~2.0×`**，HBM 省 `370–990 MB`，并显著加速后续解码）。
+- **后续可选（双卡 910B / 128 GiB HBM）**：
+  - 在当前全栈 + Strata v2 底座上，若需继续向 `30+ tok/s` 突破，可评估 **EP2 动态热专家（两卡各驻留 32 个互斥热专家 = 64 热专家）**，将 NPU 命中率推向 75%–85%+。
 
 ---
 

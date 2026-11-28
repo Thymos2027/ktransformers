@@ -1,6 +1,22 @@
 # taishan 研究状态
 
-更新：2026-11-27（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
+更新：2026-11-28（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
+
+## 2026-11-28 晚：全栈合体（Prefill v4 + Decode D1+D2）与方向 3 Strata v2 通用在线热专家驻留双双验收通过
+
+1. **「Prefill v4 + Decode D1+D2」全栈合体终测**（[结果报告](2026-11-28-taishan-fullstack-v4-d1d2/REVIEW.md)，run `fullstack-v4-d1d2-20261128-175600-final`）：
+   - 完整通过全部硬件门禁（Decode 8/8 Bit-Exact、原生路由计数 `+0.061 ms/tok`、零同步 CPU mask 发布 20/20 步逐位一致、Prefill v4 `401.75 → 139.15 ms/层`）与 `base0 / opt0 / opt1` 全部 24/24 请求（100% Bit-Exact `output_ids`，6/6 短功能通过，98/98 证据 SHA & 5/5 源码 SHA 匹配；`opt1` 结束后因 `Taishan-NpuCooling` 暂停按守卫规则优雅中止于 `base1` 前，`cleanup_verified=true`）。
+   - 出现显著「1+1>2」协同（`STNP` 消除预填缓存污染）：`1024/4096→1000` TTFT **`19.67/20.10 → 9.45/9.69 s`（2.08× / 2.07×）**，TPOT **`57.39/58.95 → 44.64/46.67 ms`**（稳态 `tok 200+` **`22.2–23.2 tok/s`**，较单独 D1+D2 再快 `1.5–3.1 ms`），总耗时 **−29.8% / −28.7%**，HBM 省 **370 MB**。
+2. **方向 3：Strata v2 通用在线热专家驻留**（[结果报告](2026-11-28-taishan-decode-d3-strata/REVIEW.md)，v1 诊断轮 `190630-run` + v2 验收轮 `decode-d3-strata-20261128-204200-v2-kv-fix`）：
+   - 零 Profile（无 `placement-plan.json`、无长度查表、无预热轨迹缓存），在 Full-Stack v4+D1+D2 基线上完成完整 4 阶段 ABBA（20 正式请求 + 8/8 短功能，111/111 证据 SHA、8/8 源码 SHA、589 次温控 NPU 2 最高 62°C / NPU 5 空闲、`cleanup_verified=true`）。
+   - 加载期一次性预分配 24 GiB 4 张量连续锁页主机 LRU 池（0 字节 HBM 预占，完整保留 `max_total_num_tokens=16384`）+ 防抖动真实成本准入 + 纯原生 ACL 零同步提交，彻底解决 v1 首请求 SMMU 锁页毛刺（TTFT 代价 `+46.97s → +2.76s`）与稳态抖动（换入量减半）。
+   - **Cold Req 1（未知英文代码 `unseen_code_1024`）** 命中率 `44.73% → 53.77%`，`tok 400+` 已反超基线（`40.67 ms / 24.59 tok/s`）；**所有 Natural Warm 负载（冻结 1K、冻结 4K、未知中文主题切换 `unseen_zh_analysis_2048`、2K 长解码）正反配对全线净提速且总耗时净降**；`4096→2000` 命中率 **`28.83% → 54.55%`（+25.7 pp）**、0-miss 涨 **16.8×**、TPOT **`45.17 → 42.51 ms`（`23.53 tok/s`）**、`tok 1000..2000` **`40.63 ms`（`24.61 tok/s`）**、非换入步 **`39.55–40.25 ms`（`24.85–25.29 tok/s`，突破 25+ tok/s）**，总耗时再省 **−4.87 s**。
+   - NPU 2 空闲、18082 释放、原服务保持停止、NPU 5 全程无扰动；尚未启动新实验。
+
+## 2026-11-28 日间：Prefill v4、Decode D1、Decode D2 依次完成独立 ABBA 验收
+
+- **Prefill v4**（[报告](2026-11-28-taishan-prefill-v4-numa/REVIEW.md)，`prefill-v4-20261128-114530-numa-stnp`）：52/52 请求 Bit-Exact，单层 `406.0 → 139.5 ms`（PCIe 95.8%），1K/4K/7K TTFT `9.84 / 10.41 / 10.84 s`（~2.0×），短解码 TPOT 同步快 `13.7–14.9 ms`。
+- **Decode D1**（[报告](2026-11-28-taishan-decode-d1-cpp-callback/REVIEW.md)）与 **Decode D1+D2**（[报告](2026-11-28-taishan-decode-d2-neon-mxfp4/REVIEW.md)，`decode-d2-20261128-152000-neon-mxfp4`）：24/24 请求 Bit-Exact，`gateup`/`down` 打满 96%–100% DDR4 屋顶线，`1024/4096→1000` TPOT `58.43/59.56 → 47.77/48.18 ms`（稳态 `22.0–22.5 tok/s`）。
 
 ## 2026-11-27 深夜：Streaming Prefill 源码级优化 ABBA 验收通过（TTFT −23%–25%，长解码总耗时 −9.2%）
 

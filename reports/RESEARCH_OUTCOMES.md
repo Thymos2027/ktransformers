@@ -1,6 +1,17 @@
 # taishan 阶段成果与证据边界
 
-更新：2026-11-26（北京时间）。本页汇总已产生的结果，供研究复盘和上游沟通使用；计划中的基准与优化不列为成果。当前执行状态见[研究状态](RESEARCH_STATUS.md)。
+更新：2026-11-28（北京时间）。本页汇总已产生的结果，供研究复盘和上游沟通使用；计划中的基准与优化不列为成果。当前执行状态见[研究状态](RESEARCH_STATUS.md)。
+
+## 2026-11-28：Prefill v4 + Decode D1+D2 全栈合体与方向 3 Strata v2 通用在线驻留（TTFT 2.08×，长解码稳态 24.6 tok/s / 非换入步 25.0–25.3 tok/s）
+
+1. **Prefill v4（[报告](2026-11-28-taishan-prefill-v4-numa/REVIEW.md)）**：Direct-Contiguous-`FRACTAL_NZ` AscendC 核 + `chunk=8` 提前 H2D + NUMA 分离 ARM64 `STNP` 常驻拷贝线程池。52/52 请求 100% Bit-Exact，单层 `406.0 → 139.5 ms`（PCIe Gen4 屋顶线 95.8%），1K/4K/7K TTFT `~20.1s → 9.84–10.84s`（~2.0×），HBM 少 `370–990 MB`。
+2. **Decode D1+D2（[D2 报告](2026-11-28-taishan-decode-d2-neon-mxfp4/REVIEW.md)）**：纯 C++ `aclrtLaunchCallback` NPU Graph 回调（43/43 层零 GIL）+ ARM64 NEON 4 行 `MXFP4×Q8_0` 微内核 + `m_block=8` 原子量化 `gateup` + 屋顶线预取 `down`（达 Kunpeng 920 DDR4 屋顶线 96%–100%）+ 无锁 16 路并行 NEON `merge`。24/24 请求 100% Bit-Exact，`1024/4096→1000` TPOT `58.43/59.56 → 47.77/48.18 ms`（稳态 `22.0–22.5 tok/s`）。
+3. **全栈合体终测（[合体报告](2026-11-28-taishan-fullstack-v4-d1d2/REVIEW.md)）**：`base0/opt0/opt1` 24/24 请求 100% Bit-Exact（`base1` 因温控服务暂停按规则优雅中止），`STNP` 消除预填 L2/L3 污染释放「1+1>2」协同：`1024/4096→1000` TTFT **`9.45 / 9.69 s`（2.08× / 2.07×）**、TPOT **`44.64 / 46.67 ms`（稳态 `22.2–23.2 tok/s`）**、总耗时 **−29.8% / −28.7%**、HBM 省 **370 MB**。
+4. **方向 3 Strata v2 通用在线热专家驻留（[D3 报告](2026-11-28-taishan-decode-d3-strata/REVIEW.md)）**：基于 `kt-kernel` 原生无锁路由计数（`+0.061 ms/tok`）与流序零同步原子 CPU mask 发布 + 加载期 24 GiB 连续锁页主机 LRU 池（0 字节 HBM 预占）+ 防抖动真实成本准入，完成 4 阶段 ABBA（20 正式请求 + 8/8 短功能，111/111 证据 SHA、8/8 源码 SHA）。在全栈合体之上零 Profile 泛化：
+   - Cold Req 1（未知英文代码 `unseen_code_1024`）TTFT 仅增 `+2.76 s`（一次性建 staging），`tok 400+` 已反超基线（`40.67 ms / 24.59 tok/s`）；
+   - 所有 Natural Warm 负载（冻结 1K、冻结 4K、未知中文长分析主题切换、4K→2K 长解码）正反配对全线净提速且总耗时净减少；
+   - `4096→2000` NPU 命中率 **`28.83% → 54.55%`（+25.7 pp）**，0-miss 层 **16.8×**，全请求 TPOT **`45.17 → 42.51 ms`（`23.53 tok/s`）**，`tok 1000..2000` **`40.63 ms`（`24.61 tok/s`）**，非换入步突破 **`39.55–40.25 ms`（`24.85–25.29 tok/s`）**，总耗时再省 **−4.87 s**。
+   - 边界透明：Strata v2 动态改变 CPU↔NPU 专家分布，自由生成文本相对基线存在预期分叉（`base0=base1` 逐位一致，8/8 短功能正确）；主机固定占 24 GiB 锁页 LRU 池、NPU 增 702 MB staging HBM，KV 池容量 `16384` 零缩水。
 
 ## 2026-11-26：单卡32K容量及公开负载比较
 
