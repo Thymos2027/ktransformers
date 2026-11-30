@@ -1,9 +1,9 @@
 # DeepSeek-V4-Flash（KT-Kernel + SGLang / Ascend 910B + Kunpeng 920）源码级性能优化路线图
 
-更新：2026-11-30（北京时间）。执行状态见[研究状态](RESEARCH_STATUS.md)，实验验收口径见[研究计划](RESEARCH_PLAN.md)，已核验成果见[阶段成果](RESEARCH_OUTCOMES.md)。
+更新：2026-12-01（北京时间）。执行状态见[研究状态](RESEARCH_STATUS.md)，三步递进行动清单与实验验收口径见[研究计划](RESEARCH_PLAN.md)，已核验成果见[阶段成果](RESEARCH_OUTCOMES.md)。
 
 > [!TIP]
-> **2026-11-30 全拓扑与线程预算闭环**：单卡推荐 **「Prefill v4 + Decode D1+D2」全栈合体**；双卡已完成 **TP2 Step 0–2c**（[里程碑报告](2026-11-30-taishan-dual-card-tp2-milestone/REVIEW.md)）、**Attention TP2 + MoE EP2**（[EP2 报告](2026-11-30-taishan-dual-card-ep2/REVIEW.md)）、**硬隔离双 Socket DP2**（[DP2 报告](2026-11-30-taishan-dual-card-dp2/REVIEW.md)）及 **`kt-cpuinfer` 80/96/112/128 扫描**（[扫描报告](2026-11-30-taishan-tp2-cpuinfer-sweep/REVIEW.md)）。综合 32K 容量与并发吞吐，**`TP2 / EP1 / DP1 / K64`** 稳居双卡首选（`kt-cpuinfer=96` 单变量实测达 `B=8` `47.81 e2e / 65.34 agg_dec / 69.85 srv_dec tok/s`，`128` 满占会触发 14× 自旋悬崖）；`B=2` 低延迟及 `B=16` 短文并发场景可选**硬隔离 DP2**（`B=16` 达 `55.79 e2e / 72.56 agg_dec tok/s`）。
+> **2026-12-01 双卡候选定版与 `B=16`/质量全闭环**：单卡推荐 **「Prefill v4 + Decode D1+D2」全栈合体**；双卡在完成 TP2/EP2/DP2 与线程扫描后，进一步通过 **Step 1 四合一终验**（[定版报告](2026-12-01-taishan-tp2-c96-finalization/REVIEW.md)），正式将默认双卡候选升级为 **`TP2 / EP1 / DP1 / K64 / kt-cpuinfer=96 / KT_SKIP_R1_ZERO_ADD=1`**：4 阶段 ABBA 100% Bit-Exact 且全线优于 `c80`（热形状 `B=8` 达 **`57.84 e2e / 68.95 agg_dec / 70.13 srv_dec tok/s`**，TTFT `11.55 s`）、**`B=16` 达 `66.72 e2e / 88.30 agg_dec / 89.36 srv_dec tok/s`**（反超硬隔离 `DP2` `+19.6% / +21.7%`）、32K 稳态升至 **`22.95 tok/s`（`56.41 s`）**，并通过 108 题公开集（`GSM8K 95.83%`、`GPQA-Diamond 82.50%`、`LongBench QA 59.66%`）跨 TP 质量门禁。`B=2` 双独立低延迟场景仍可选**硬隔离 DP2**。
 
 ## 1. 目标与核心判断
 
@@ -85,9 +85,10 @@
   1. **Attention TP2 + MoE EP2**（[EP2 报告](2026-11-30-taishan-dual-card-ep2/REVIEW.md)）：单层精度更贴近单卡（`0.28%` vs `1.53%`）、短输入 TTFT 略快，但在 `--moe-a2a-backend none` 路径下 32K（`61.40 vs 57.81 s`）与 `B=1/2/4/8` 解码全线小幅慢于 `TP2/K64`（`-2.3%~-8.7%`）。
   2. **硬隔离双 Socket DP2 双副本**（[DP2 报告](2026-11-30-taishan-dual-card-dp2/REVIEW.md)）：`--cpuset-cpus` + `KT_NUMA_NODES` 零核重叠彻底消除 2026-11-08 争用崩塌；`B=2` 全线第一（`e2e 24.63`, TTFT `10.58 s`），`B=4/8` 不及 `TP2/K64`，探索性 `B=16` 达 `55.79 e2e / 72.56 agg_dec tok/s`。
   3. **同拓扑 `kt-cpuinfer` 80 / 96 / 112 / 128 扫描**（[扫描报告](2026-11-30-taishan-tp2-cpuinfer-sweep/REVIEW.md)）：**`96`（24/NUMA，留 8 核/节点）为实测甜点**（`1K/4K s400 = 23.47/23.55 tok/s`、`B=8` `47.81 e2e / 65.34 agg_dec / 69.85 srv_dec tok/s`），`112` 轻度回落，**`128`（0 预留核）触发 6×–14× 自旋抢占悬崖**。
-- **后续可选演进项（按需立项）**：
-  1. `TP2 / K64` 的 `kt-cpuinfer=80 vs 96` 交错复验（含 32K 回归与扩容 `c128` 后的 `B=16` 对照）及 Rank 1 本地 NUMA `mbind` 稳定化。
-  2. 面向独立任务质量的完整评测集验收（GSM8K / Arena / LongBench）与长时稳定性压测；如需继续探索 EP2，仅在引入真正丢弃非本卡 token 的 `AllToAll` 路径后重评。
+- **第二阶段三步递进行动路线（2026-12-01 收敛，详见[研究计划](RESEARCH_PLAN.md)）**：
+  1. **第一步（部署候选定版验收，✅ 已完成并归档：[REVIEW.md](2026-12-01-taishan-tp2-c96-finalization/REVIEW.md)）**：固定 `KT_SKIP_R1_ZERO_ADD=1`，完成 `kt-cpuinfer=80 vs 96` 4 阶段 ABBA（100% Bit-Exact，`c96` 全胜，热形状 `B=8` 达 `57.84 e2e / 68.95 agg_dec tok/s`，TTFT `11.55 s`）、`c128=2304` 下 **`B=16` 达 `66.72 e2e / 88.30 agg_dec tok/s`**（击败硬隔离 `DP2` `+19.6% / +21.7%`）、32K 回归提速至 `56.41 s`（`s400=22.95 tok/s`，余量 `4.6 GiB/卡`），以及 108 题公开集相对 `TP1/K32` 质量门禁（`GSM8K 95.83%`、`GPQA 82.50%`、`LongBench 59.66%`）。
+  2. **第二步（两项高信噪比机制探针，先测交叉点再动核）**：① 同热态容器内对照并发 Prefill `[1, 7]` vs 开启 `--enable-prefill-delayer` 后的 `[8]`，并按实际 `pinned buffer` 虚拟地址核查 Rank 0/1 物理落页（仅在实锤跨 Socket 错位时引入 `mbind`）；② 固定真实 GGUF 与 `4 NUMA × 24` 核，对测 `qlen=1/2/4/8/16` 下现有 `forward_one` 循环与 `forward_many` 在高/低重合路由下的交叉点，再决定是否开发 ARM64 NEON `4×2/4×4` 批处理微内核（同步按需补齐 TP2 双流/集合通信细粒度打点与上游 `sglang #40673` 评估）。
+  3. **第三步（探索性架构特性独立门禁）**：① 原生 `mtp.0`（`NEXTN`）投机解码最小可行性门禁（权重加载、同历史等价性、单步接受率与 `draft+verify` 耗时）；② EP2 Eager Streaming Prefill 本地紧凑路由探针（直击 32K `dev_gmm +490 ms`）；③ 交错混合流量下长 Prefill 对在途 Decode ITL 的冲击实测（据此取舍 RadixCache 前缀兼容、流式槽回收或双 Socket `1P1D`）。
 
 ---
 

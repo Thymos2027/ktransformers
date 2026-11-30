@@ -1,8 +1,72 @@
 # taishan：KT + SGLang 可复现验证研究计划
 
-更新：2026-11-27（北京时间）。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，状态见[研究状态](RESEARCH_STATUS.md)，既有证据见[阶段成果](RESEARCH_OUTCOMES.md)。各阶段是否完成以结果报告为准。
+更新：2026-12-01（北京时间）。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，状态见[研究状态](RESEARCH_STATUS.md)，既有证据见[阶段成果](RESEARCH_OUTCOMES.md)。各阶段是否完成以结果报告为准。
 
-## 2026-11-27 晚：源码级性能优化总主线（Step 0 → 方向 1–4）
+## 2026-12-01：双卡候选定版与第二阶段深度优化行动清单（三步收敛方案）
+
+在单卡（`Prefill v4 + Decode D1+D2`）与双卡全拓扑初筛（`TP2/K64`、`EP2/K64`、硬隔离 `DP2`、`kt-cpuinfer` 80–128 扫描）完成后，结合源码静态复核、日志逐秒审计与交叉评审，确立以下**证据口径校准**与**三步递进行动清单**。
+
+### 0. 实验前关键口径校准与上游查重边界
+
+1. **已修正的测量与字节口径（严禁混用外推）**：
+   - **TP2 Streaming Prefill 字节与下限**：每卡每层 PCIe H2D 搬运输入为 **`1.71 GB`（`1,711,276,032 B`）MXFP4**，`3.22 GB` 为转换后的 W8A8 `FRACTAL_NZ` 显存槽位（见 [Step 0b rank0 记录](2026-11-30-taishan-dual-card-tp2-step0b/runs/dual-tp2-20261130-step0b-v1/tp2-rank0.json)）。结合单层转换 `~80.9 ms`（43 层 `3.48 s`）、常驻拷贝 `~0.49 s` 与非 MoE `~0.35 s`，当前单轮无等待下限约为 **`4.4–4.8 s`**（热态实测快点 `5.25–5.34 s` 距下限仅余 `0.5–0.9 s` 跨 rank 同步空间）。
+   - **`B=8` `26.05 s` TTFT 的双因素拆解**：[c96 容器日志](2026-11-30-taishan-tp2-cpuinfer-sweep/runs/tp2-cpuinfer-sweep-20261130-v1/cpu_96.container.log) 逐秒审计证实：① 首条请求发车时 `#queue-req: 0`，因 `tokenizer_worker_num=1` 串行投递触发 `[1, 7]` 拆批（两轮权重流转各 `5.28 s` 与 `6.65 s`）；② 两批之间存在约 **`12 s` 的 `M=7168` 首次 Eager 新形状编译/初始化冷停顿**（`formal_b4` 首个 `M=2048` 同理多约 `13 s`，次个 `M=2048` 零秒衔接仅 `5.70 s`）。后续所有多并发测试**必须包含并发预热波次**，严格区分 Cold-Shape 与 Warm-Shape。
+   - **普通 Overlap Scheduler 状态與单步拆解边界**：当前部署已默认启用 `disable_overlap_schedule=False`；在 `TP2 + KT_SIDE_STREAM=1` 双流重叠下，不得用 `TP2 TPOT` 直接减去旧单卡孤立门禁时间来宣称独立非 CPU 可省池。
+   - **NUMA 证据边界**：既有 `large_anon_pages` 汇总的是 `>=1024` 页匿名段，`cold_1k_64` 中双 rank `bg_copy` 均为 `63–64 s`；引入 `mbind` 前须先按 `pinned buffer` 实际虚拟地址核对物理页落点。
+2. **上游开源仓库查重对齐（遵循不重复造轮子原则）**：
+   - `kvcache-ai/ktransformers`：`#2291` / `#2292` / `#2296`（OPEN，覆盖直接 `FRACTAL_NZ`、异步 H2D 与原生回调 + Arm MXFP4）、`#2212`（OPEN，x86 AVX2 MXFP4 激活行分块；ARM64 NEON 多 token 分块与之无重叠但接口应保持对齐）。
+   - `Pan-Boyi/sglang`：`#4` / `#5`（OPEN，NPU KT 实验性 TP2 与原生回调图集成）。
+   - `sgl-project/sglang`：`#40673`（OPEN，`[NPU] dsv4` decode 压缩元数据融合，作者报 `B=8` +1.72%）、`#47438`（OPEN，CANN 9.2 transformer 算子迁移）、`#51004`（OPEN，DSV4-Flash Mooncake PD 测试）、`#52427` / `#53724`（OPEN，NPU Prefill Graph / Cache Layer-Split）、`#33344` / `#53538`（OPEN，GPU 侧 EAGLE3 / AngelSpec）。
+
+---
+
+### 第一步：双卡部署候选定版验收（✅ 已完成并归档：[REVIEW.md](2026-12-01-taishan-tp2-c96-finalization/REVIEW.md)）
+
+- **实验目录与运行**：`reports/2026-12-01-taishan-tp2-c96-finalization/`（`tp2-c96-final-20261201-v1`，7/7 阶段全通过，已正式将默认双卡候选升级为 `TP2 / EP1 / DP1 / K64 / kt-cpuinfer=96 / KT_SKIP_R1_ZERO_ADD=1`）
+- **核心问题**：将双卡首选候选从探索态 `kt-cpuinfer=80` 正式升级为 **`TP2 / EP1 / DP1 / K64 / kt-cpuinfer=96 / KT_SKIP_R1_ZERO_ADD=1`** 是否具备跨加载可复现净收益、32K 长上下文容量无回归、`B=16` 高并发相对硬隔离 `DP2` 的真实胜负边界，以及相对单卡生产推荐（`TP1 / K32 / kt-cpuinfer=96`）的独立任务准确率表现。
+- **最小实验矩阵（四项子任务依次闭环）**：
+  1. **1A 同拓扑 ABBA 交错复验（`c80_a → c96_a → c96_b → c80_b`）**：
+     - 严格固定 `TP2 / K64 / KT_SKIP_R1_ZERO_ADD=1 / mf=0.84 / COPY_THREADS=20 / CHUNK=16 / max_total_tokens=147456 / bs=[1,2,4,8]`，唯一变量 `--kt-cpuinfer ∈ {80, 96}`。
+     - 每阶段执行：启动与绑核/零加法审计 → 短功能门禁 → 冻结 `1K/4K→1000`（核验跨 4 阶段 100% Bit-Exact `output_ids` 与 `resident_digest`）→ 异构 `B=8`（**先跑 1 轮 `warmup_b8` 预热新形状，再跑 `formal_b8` `8×1024→512`**，分列冷/热波次 TTFT 与解码吞吐）。
+  2. **1B `TP2/K64/c96` 扩容 `B=16` 对照（同 `DP2` 波次口径）**：
+     - 保持 `mf=0.84`，将 `--max-total-tokens` 扩至 `294912`（`c128=2304 >= 16` 页）、`--max-running-requests 16`、`--cuda-graph-bs-decode 1 2 4 8 16`、`--chunked-prefill-size 16384`。
+     - 复用与 [硬隔离 DP2 报告](2026-11-30-taishan-dual-card-dp2/REVIEW.md) 完全相同的 8 条异构提示（`B=16` 按 `prompts[i % 8]` 构造 `16×1024→512`），先预热后正式测量 `formal_b8` 与 `formal_b16`（核验 `graphF=0`、峰值 HBM 与 `DP2` `55.79 e2e / 72.56 agg_dec tok/s` 正面对照）。
+  3. **1C `TP2/K64/c96` 32K 长上下文容量回归**：
+     - 在 `context=65536, chunk=32768, swa_ratio=0.5, max_total_tokens=73728` 下复跑冻结 `4K / 15568 / 31540→1000` 及 4K 跨 TP 固定历史 logprob 探针，确认 `kt-cpuinfer=96 + KT_SKIP_R1_ZERO_ADD=1` 下 32K 零回退且每卡在途余量保持 `~4.6 GiB`。
+  4. **1D 代表性公开数据集任务质量对照（`TP2/K64/c96` vs 单卡 `TP1/K32/c96`）**：
+     - 基于 `/data/ascendbench-datasets/` 已校验公共源，使用官方 `encoding_dsv4`（`thinking_mode="chat"`, `temperature=0`）评测三类客观指标任务：**GSM8K**（50 题精确数值匹配）、**GPQA-Diamond**（40 题四选一准确率）、**LongBench QA**（`qasper + multifieldqa_en` 20 题 F1），同时报告双卡相对单卡的准确率差值与逐题一致率。
+- **停止与清理红线**：全程 3 秒周期 `Taishan-NpuCooling` 风扇（4 风扇 `>=4500 RPM`）与核心温度（`>=90°C` 持续 10 秒中止）监控；任一阶段结束后容器清理并验证 NPU 2 & NPU 5 恢复空闲，原容器 `dsv4-kt-20261104` 保持停止。
+
+---
+
+### 第二步：两项高信噪比轻量机制探针（零大改先测真实交叉点）
+
+在第一步完成定版后，优先通过两个独立短探针锁定下一批确定性性能红利，不盲目先改底层大核：
+
+1. **探针 2A：同容器并发 Prefill 合批对照（`[1, 7]` vs `[8]`）+ Pinned Buffer 物理落页实测**
+   - **方法**：在同一热态 `TP2/K64/c96` 容器内（预先预热 `M=1024, 7168, 8192` 消除首次编译干扰），对照默认配置与开启原生 `--enable-prefill-delayer` / `--enable-dynamic-batch-tokenizer`（配合 `--chunked-prefill-size 16384`）能否稳定审计到单轮 `#new-seq: 8, #new-token: 8192`，量化纯单轮流转省下的 ~5.3–6.6 s TTFT 与 `e2e` 增益。
+   - **同步只读探针**：直接按 `kt_prefill_opt` 中 `pf['w13'][0/1]`、`pf['w2'][0/1]` 的真实虚拟地址检索 `/proc/<pid>/numa_maps`（或 `move_pages` 查询），实锤 Rank 0/1 锁页缓冲物理页是否跨 Socket 错位；**仅在证实错位时**再引入 `mbind(MPOL_BIND)` 对照。
+2. **探针 2B：CPU MoE 小批量（`qlen = 1 / 2 / 4 / 8 / 16`）路径交叉点微基准**
+   - **方法**：固定真实 DeepSeek-V4 Layer 0 MXFP4 GGUF 与 `4 NUMA × 24` 线程预算，在同一组输入与两组路由分布（真实高重合 Zipf/同序列相邻路由 vs 均匀低重合路由）下，直接对测现有 `forward_one` 逐 token 循环与现有 `forward_many`（含逐元素输出校验）。
+   - **决策门禁**：先测清现有两条路径的微秒级交叉点与 L3/DDR4 实际带宽行为；仅在证实 `qlen=2..16` 存在显著重读或 `m_block=256` 分块饥饿空间后，再立项开发 ARM64 NEON `4×2 / 4×4` 寄存器复用微内核并调整 `group_min_len`。
+3. **补充微探针 2C（按需）：TP2 Decode 双流与集合通信细粒度打点**
+   - 在当前 `TP2/K64/c96` 上分别采集 Rank 0/1 的侧流回调耗时、Attention/MoE `AllReduce` 耗时、LM Head 与采样耗时，明确非 CPU 段是否仍有低垂果实（并评估上游 `sglang #40673` 元数据融合补丁的实机净效应）。
+
+---
+
+### 第三步：探索性架构特性独立门禁（逐项单独立项，过门禁再谈吞吐）
+
+1. **探索项 3A：原生 `mtp.0`（`NEXTN`）投机解码最小可行性探针**
+   - **前置依据**：`DeepSeek-V4-Flash-W8A8`（1,572 个 `mtp.0.*` 键）与原始 FP4（1,575 个键）均已自带 1 层 MTP，部署分支已有 `DeepseekV4ForCausalLMNextN`。
+   - **门禁内容**：不预设吞吐数字，先验证 ① MTP 权重加载与 KV/位置索引提交无报错；② 单请求贪心输出与非投机基线的一致性；③ 实测单步平均接受 token 数与 `draft + verify` 端到端单步墙钟耗时，据此计算盈亏平衡点（及是否依赖探针 2B 的小批量 CPU MoE 优化）。
+2. **探索项 3B：EP2 32K Prefill 本地紧凑路由探针**
+   - **门禁内容**：针对 [EP2 报告](2026-11-30-taishan-dual-card-ep2/REVIEW.md) 中 32K `dev_gmm` 因零权重占位多出的 `+490 ms`，先在 Eager Streaming Prefill 中实现本地 `in_shard` 有效路由压紧（保留输出 `AllReduce`，零额外 `AllToAll`），核验逐字节/数值等价性与 32K TTFT 净收益；Decode 侧因静态 `NPUGraph` 固定形状约束暂不混改。
+3. **探索项 3C：在线混合流量干扰评估与生产架构演进（RadixCache / 槽位回收 / `1P1D`）**
+   - 先用真实交错到达负载（在途 `B=4/8` 解码期间插入 `1K–8K` 新请求）实测 Streaming Prefill 对在途请求 ITL P95/P99 的真实阻塞幅度与驻留掩码扰动；再按线上场景决定是否推进 RadixCache 前缀直方图兼容、`3.22 GiB/卡` 流式槽回收或双 Socket `1P1D` 分离。
+
+---
+
+## 2026-11-27 晚：源码级性能优化总主线（Step 0 → 方向 1–4，已完成第一轮闭环）
 
 结合 `kt-kernel` + SGLang 源码审读与既有驻留对照数据（+19–21 个百分点命中率仅带来 ~8.5% decode 加速，说明 ~57 ms/token 中存在大量每层固定往返、CPU 核计算及 NPU 侧开销），将后续研究整理为四阶段源码级贡献路线，完整技术蓝图见[OPTIMIZATION_ROADMAP.md](OPTIMIZATION_ROADMAP.md)：
 
