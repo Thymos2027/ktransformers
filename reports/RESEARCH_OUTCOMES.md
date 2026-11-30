@@ -1,6 +1,27 @@
 # taishan 阶段成果与证据边界
 
-更新：2026-11-28（北京时间）。本页汇总已产生的结果，供研究复盘和上游沟通使用；计划中的基准与优化不列为成果。当前执行状态见[研究状态](RESEARCH_STATUS.md)。
+更新：2026-11-30（北京时间）。本页汇总已产生的结果，供研究复盘和上游沟通使用；计划中的基准与优化不列为成果。当前执行状态见[研究状态](RESEARCH_STATUS.md)。
+
+## 2026-11-30：双卡 TP2 全栈阶段性验收（Step 0–2c）与 `TP2/K64/kt-cpuinfer=80` 候选归档
+
+完整复核见[双卡 TP2 阶段性验收报告](2026-11-30-taishan-dual-card-tp2-milestone/REVIEW.md)。本阶段在 TaiShan（128 物理核 = 4 NUMA × 32 核 + 2× 910B4-1 64 GiB）上完成 Step 0 → Step 0b → Step 1 → Step 2a → Step 2b → Step 2c 全链路实测，将 **`TP2 / EP1 / DP1 / K64 / kt-cpuinfer=80`**（`COPY_THREADS=20, CHUNK=16, mem_frac=0.84`）冻结为当前证据最完整的双卡部署候选（生产默认仍需按目标负载验收）：
+
+1. **算子与单层门禁（[Step 0](2026-11-29-taishan-dual-card-prefill/runs/dual-prefill-20261129-221723-step0-hccl-timeout-fix/summary.json) / [Step 0b](2026-11-30-taishan-dual-card-tp2-step0b/runs/dual-tp2-20261130-step0b-v1/summary.json)）**：
+   - 新增 TP2 `I=1024` 融合 AscendC 核（`mxfp4_fused_blk_nz_v3_in1024`）与 16B 对齐跨步 STNP 拷贝（`kt_copy_pool_copy_layer_tp`）；`I=2048` 零回归 8/8 逐字节一致，TP2 `w13/s13` 4/4 逐字节一致，GMM 两 rank 归约后逐字节一致（相对单卡 L2 差 `1.53%`，相对 FP32 误差 `2.87%` 略优于单卡 `2.98%`）。
+   - 单层转换耗时：`COPY_THREADS=24` 为 `241.32 → 148.46 ms`（`1.63×`），`COPY_THREADS=20` 为 `163.89 ms`（staging `84.13 ms` + convert `81.41 ms`）；隔离 SYS HCCL `[1,4096]` ×90 Graph 为 `4.57 ms`（`50.8 μs/次`）。
+2. **单请求短/中长度与可观测性（[Step 1](2026-11-30-taishan-dual-card-tp2-step1/runs/dual-tp2-20261130-step1-v2/tp2k64-summary.json) / [Step 2a](2026-11-30-taishan-dual-card-tp2-step2a/runs/dual-tp2-20261130-step2a-v1/summary.json)）**：
+   - 加固 TP2 fail-fast 异常处理（禁止集合通信前后静默单 rank 回退），固定 `TP2/K64/mf=0.84` 下三组单变量对照（`kt-cpuinfer=80`、`kt-cpuinfer=88`、跳过 rank 1 零加法）4/4 流式请求 **100% Bit-Exact**（`output_ids`、43 层 `resident_digest` 与 20-tok `logprob` 全零差异）。
+   - 三次独立启动热态 1K/4K TTFT 为 `5.34–7.97 s` / `5.86–8.00 s`（`5.34/5.86 s` 为实测快点，复现性受权重搬运/转换跨启动波动影响）；末层掩码发布实测仅 `44–53 ms`。单次启动单变量对照显示 `kt-cpuinfer 80→88` 降 TPOT `−0.567~−0.984 ms`（`s400` 达 `23.41 tok/s`）。Step 1 探索性 `K80 (mf=0.88)` 热态 `1024/4096→1000` 稳态 `steady_200` 为 `23.83/23.43 tok/s`（首条冷预热为 `35.33 s`，因 `mem_frac` 不同且单次加载，不单独归因于 `K`）。
+3. **32K 单请求容量与同版本对照（[Step 2b](2026-11-30-taishan-dual-card-tp2-step2b/runs/dual-tp2-20261130-step2b-v1/summary.json)）**：
+   - `TP2/K64/kt-cpuinfer=80` 与 `TP1/K28/kt-cpuinfer=96` 均通过 `full=73728 / swa=36864` 池门禁与单块 43 层 streaming；`31540→1000` 总耗时 **`57.81 vs 60.83 s`（1.05×）**、稳态 `s400` **`22.27 vs 22.23 tok/s`**（基本持平）。
+   - 双卡核心价值在于保住 `K=64` 且 32K 在途峰值 HBM 每卡保留约 **`4.6 GiB`** 余量（`60,849/60,785 MiB`），而单卡 `K=28` 最紧一次在途采样已达 `65,510 MiB`（仅剩 **`26 MiB`**）。
+   - 4K 跨 TP 固定历史 4 位置 **`4/4` top-1 一致**，但 top-5 重合 `4–5/5`、logprob 差 `0.0024–0.2744`；带外 NUMA 采样发现 Rank 1 匿名大页约 98% 落在 Socket 0（`N0/N1`）。
+4. **1K 输入 `B=8` 并发与 `c128` 准入证据（[Step 2c v2](2026-11-30-taishan-dual-card-tp2-step2c/runs/dual-tp2-20261130-step2c-v2/tp2k64_conc.container.log) / [v3](2026-11-30-taishan-dual-card-tp2-step2c/runs/dual-tp2-20261130-step2c-v3/summary.json)）**：
+   - 证实 DeepSeek-V4 `c128` 压缩 KV 池按 128 槽分页分配：`c128=192`（1 页）在 `B=2` 耗尽，调至 `c128=1152`（9 页 ≥ 8）后 `B=1/2/4/8` 全部 100% 命中 NPU Graph；单卡默认 `K=32` 仅 2 页（`c128=281`）无法承载 `B>=4`，须退至 `K=28`。
+   - `B=8`（每条 `1024→512`，单轮正式波次）双卡 `K=64` vs 单卡 `K=28`：端到端 **`46.49 vs 40.01 tok/s`（+16.2%）**、客户端聚合解码 **`63.54 vs 55.57 tok/s`（+14.3%）**、服务端解码日志中位数 **`67.80 vs 59.55 tok/s`**（单列）、中位 TTFT **`26.67 vs 30.84 s`**、在途每卡余量约 **`9.2 GiB`** vs `4.6 GiB`。
+5. **证据边界声明**：
+   - 32K 单请求与 1K `B=8` 并发严格分开；**`32K + B=8` 同时运行、`B=16`、DDR4 是否唯一瓶颈、双卡是否存在固定吞吐上限、`kt-cpuinfer=128` 同拓扑净效应以及完整任务质量基准均缺少实测**。
+   - 归档统一写作 `kt-cpuinfer=96 / 80`（非 `c96 / c80`），明确区分 TaiShan 的 **128 物理核**、KT 推理线程预算与 DeepSeek-V4 的 `c128` 压缩 KV 池。
 
 ## 2026-11-28：Prefill v4 + Decode D1+D2 全栈合体与方向 3 Strata v2 通用在线驻留（TTFT 2.08×，长解码稳态 24.6 tok/s / 非换入步 25.0–25.3 tok/s）
 

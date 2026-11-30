@@ -1,6 +1,18 @@
 # taishan 研究状态
 
-更新：2026-11-28（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
+更新：2026-11-30（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
+
+## 2026-11-30：双卡 TP2 阶段性验收（Step 0–2c）完成，冻结 `TP2/K64/kt-cpuinfer=80` 为当前最完整双卡部署候选
+
+1. **阶段性验收与候选归档**（[里程碑验收报告](2026-11-30-taishan-dual-card-tp2-milestone/REVIEW.md)）：
+   - 依序完成 **Step 0**（EP2 `I=2048` 单层门禁 + SYS HCCL 探针，[summary](2026-11-29-taishan-dual-card-prefill/runs/dual-prefill-20261129-221723-step0-hccl-timeout-fix/summary.json)）、**Step 0b**（TP2 `I=1024` AscendC 核 + 16B 对齐跨步 STNP 拷贝，[summary](2026-11-30-taishan-dual-card-tp2-step0b/runs/dual-tp2-20261130-step0b-v1/summary.json)）、**Step 1**（`K64` vs `K80` 全栈探索对照，[K64](2026-11-30-taishan-dual-card-tp2-step1/runs/dual-tp2-20261130-step1-v2/tp2k64-summary.json)/[K80](2026-11-30-taishan-dual-card-tp2-step1/runs/dual-tp2-20261130-step1-v2/tp2k80-summary.json)）、**Step 2a**（fail-fast 异常加固 + 零额外同步 prefill 剖析 + 固定 `K64` 单变量解码对照，[summary](2026-11-30-taishan-dual-card-tp2-step2a/runs/dual-tp2-20261130-step2a-v1/summary.json)）、**Step 2b**（32K 容量门禁 + 同版本单卡对照 + 4K 跨 TP 固定历史 + NUMA 证据，[summary](2026-11-30-taishan-dual-card-tp2-step2b/runs/dual-tp2-20261130-step2b-v1/summary.json)）和 **Step 2c**（多并发 `B=1/2/4/8` 异构 `1024→512` + `c128` 分页准入，[v3 summary](2026-11-30-taishan-dual-card-tp2-step2c/runs/dual-tp2-20261130-step2c-v3/summary.json)）。
+   - **归档冻结**：将 **`TP2 / EP1 / DP1 / K64 / kt-cpuinfer=80`**（`COPY_THREADS=20, CHUNK=16, mem_frac=0.84`）归档为当前证据最完整的双卡部署候选；单卡默认推荐仍为 `Prefill v4 + Decode D1+D2`；生产默认配置仍需按目标业务负载单独验收。
+2. **核复后的场景结论（32K 与 B=8 严格分列）**：
+   - **32K 单请求（Step 2b）**：`31540→1000` 双卡 `TP2/K64` 总耗时 **`57.81 s`** vs 同版本单卡 `TP1/K28` `60.83 s`（1.05×），稳态 `s400` **`22.27 vs 22.23 tok/s`**（基本持平）；主要价值是保住 `K=64` 且在途每卡余量约 **`4.6 GiB`**（单卡 `K=28` 最紧采样仅剩 **`26 MiB`**）。4K 跨 TP 固定历史 4 位置 **`4/4` top-1 一致**（top-5 4–5/5，logprob 差 `0.0024–0.2744`，完整任务质量仍未验收）。
+   - **1K 输入 `B=8` 并发（Step 2c）**：验证 `c128` 分页约束（`c128=192` 在 `B=2` 耗尽，[v2 日志](2026-11-30-taishan-dual-card-tp2-step2c/runs/dual-tp2-20261130-step2c-v2/tp2k64_conc.container.log)；调至 `c128=1152` 后 `B=8` 100% 命中 NPU Graph），双卡 `K=64` 端到端 **`46.49 vs 40.01 tok/s`（+16.2%）**、客户端聚合解码 **`63.54 vs 55.57 tok/s`（+14.3%）**（服务端解码日志中位数单列为 `67.80 vs 59.55 tok/s`）、中位 TTFT `26.67 vs 30.84 s`、在途每卡余量约 **`9.2 GiB`**（每档一轮正式波次）。
+   - **核数与命名更正**：只读核对 `lscpu` 确认 TaiShan 为 **128 物理核**（4 NUMA × 32 核，单核单线程），实验配置实际为 `kt-cpuinfer=96`（每池 24）与 `kt-cpuinfer=80`（每池 20），归档统一使用 `kt-cpuinfer=*` 消除与 128 物理核及 `c128` 压缩 KV 池的歧义。
+   - **未验证边界与下一步**：`32K + B=8` 同跑、`B=16`、DDR4 是否唯一瓶颈、固定吞吐上限及 `kt-cpuinfer=128` 收益均无实测；后续独立立项优先评估 **同版本同 `K=64` 的 Attention TP2 + MoE EP2** 以及 **固定拓扑 `kt-cpuinfer` 扫描 + Rank 1 NUMA 绑定**。
+   - **远端清理状态**：全部实验容器已停止清理，NPU 2 & NPU 5 空闲，原容器 `dsv4-kt-20261104` 保持停止状态，无后台实验运行。
 
 ## 2026-11-28 晚：全栈合体（Prefill v4 + Decode D1+D2）与方向 3 Strata v2 通用在线热专家驻留双双验收通过
 
