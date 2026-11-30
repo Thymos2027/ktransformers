@@ -3,7 +3,7 @@
 更新：2026-11-30（北京时间）。执行状态见[研究状态](RESEARCH_STATUS.md)，实验验收口径见[研究计划](RESEARCH_PLAN.md)，已核验成果见[阶段成果](RESEARCH_OUTCOMES.md)。
 
 > [!TIP]
-> **2026-11-30 阶段性里程碑**：单卡 **「Prefill v4 + Decode D1+D2」全栈合体**（TTFT `9.45/9.69 s`，稳态 `22.2–23.2 tok/s`）已作为单卡默认推荐落地；**双卡 TP2 全栈阶段性验收（Step 0–2c）** 现已完成并收官（[里程碑报告](2026-11-30-taishan-dual-card-tp2-milestone/REVIEW.md)），冻结 **`TP2 / EP1 / DP1 / K64 / kt-cpuinfer=80`** 为当前证据最完整的双卡部署候选（32K 单请求保住 `K=64` 且每卡余量 ~`4.6 GiB`、`57.81 s`；1K `B=8` 端到端 `46.49 tok/s` +16.2% / 客户端聚合解码 `63.54 tok/s` +14.3%）。后续双卡探索转入独立排期的 **同版本 `TP2 vs Attention-TP2+MoE-EP2`** 与 **同拓扑 `kt-cpuinfer` 扫描 / NUMA 稳定化**。
+> **2026-11-30 全拓扑与线程预算闭环**：单卡推荐 **「Prefill v4 + Decode D1+D2」全栈合体**；双卡已完成 **TP2 Step 0–2c**（[里程碑报告](2026-11-30-taishan-dual-card-tp2-milestone/REVIEW.md)）、**Attention TP2 + MoE EP2**（[EP2 报告](2026-11-30-taishan-dual-card-ep2/REVIEW.md)）、**硬隔离双 Socket DP2**（[DP2 报告](2026-11-30-taishan-dual-card-dp2/REVIEW.md)）及 **`kt-cpuinfer` 80/96/112/128 扫描**（[扫描报告](2026-11-30-taishan-tp2-cpuinfer-sweep/REVIEW.md)）。综合 32K 容量与并发吞吐，**`TP2 / EP1 / DP1 / K64`** 稳居双卡首选（`kt-cpuinfer=96` 单变量实测达 `B=8` `47.81 e2e / 65.34 agg_dec / 69.85 srv_dec tok/s`，`128` 满占会触发 14× 自旋悬崖）；`B=2` 低延迟及 `B=16` 短文并发场景可选**硬隔离 DP2**（`B=16` 达 `55.79 e2e / 72.56 agg_dec tok/s`）。
 
 ## 1. 目标与核心判断
 
@@ -81,10 +81,13 @@
   - **里程碑报告**：[2026-11-30-taishan-dual-card-tp2-milestone/REVIEW.md](2026-11-30-taishan-dual-card-tp2-milestone/REVIEW.md)
   - **冻结双卡候选**：`TP2 / EP1 / DP1 / K64 / kt-cpuinfer=80`（`COPY_THREADS=20, CHUNK=16, mem_frac=0.84`），含 TP2 `I=1024` AscendC 核、16B 对齐跨步 STNP、fail-fast 异常加固与跨 rank 43 层 `resident_digest` 校验。
   - **已证实收益与边界**：32K 单请求保住 `K=64`（在途每卡余量 ~`4.6 GiB` vs 单卡 `K=28` 仅 `26 MiB`），总耗时 `57.81 vs 60.83 s`、`s400` 基本持平（`22.27 vs 22.23 tok/s`）；1K `B=8` 并发（需 `c128 >= 1024` 分页准入）端到端 `46.49 vs 40.01 tok/s`（`+16.2%`）、客户端聚合解码 `63.54 vs 55.57 tok/s`（`+14.3%`）、服务端解码日志中位数 `67.80 vs 59.55 tok/s`、中位 TTFT `26.67 s`；`32K+B=8` 同跑、`B=16`、完整任务质量与 `kt-cpuinfer=128` 均未实测。
-- **后续独立议题（按优先级排序）**：
-  1. **议题 A（架构对照，双卡第一备选）**：在当前 `Prefill v4 + Decode D1+D2` 同版本底座、同 `K=64`、同 `kt-cpuinfer` 下，直接对比 **TP2** 与 **Attention TP2 + MoE EP2**（Step 0 已验证 `I=2048` EP2 单层 10/10 逐字节一致与 `1.92×` 转换加速，参考 [2026-11-24 EP2/K64 报告](2026-11-24-taishan-ep2-expert64/REVIEW.md) 与上游 SGLang PR `#25144`）。
-  2. **议题 B（同拓扑单变量扫描与 TTFT 稳定化）**：针对 TaiShan 128 物理核（4 NUMA × 32 核），在固定拓扑与 `K` 下单独扫描 `kt-cpuinfer`（如 `80 / 88 / 96 / 112 / 128`），并排查 Rank 1 匿名大页跨 Socket 分配（`mbind` 本地 NUMA）对跨启动 TTFT 波动（`5.34–7.97 s`）的影响。
-  3. **低优先级备选**：**DP2 双副本**（须严格隔离两实例非重叠 CPU 亲和性与 NUMA 放置，避免复现 2026-11-08 争用退化）与 **PP2 流水线**（需重写 streaming/驻留首末层假设，优先级低于 EP2）。
+- **双卡延伸实测闭环（2026-11-30 晚全部完成）**：
+  1. **Attention TP2 + MoE EP2**（[EP2 报告](2026-11-30-taishan-dual-card-ep2/REVIEW.md)）：单层精度更贴近单卡（`0.28%` vs `1.53%`）、短输入 TTFT 略快，但在 `--moe-a2a-backend none` 路径下 32K（`61.40 vs 57.81 s`）与 `B=1/2/4/8` 解码全线小幅慢于 `TP2/K64`（`-2.3%~-8.7%`）。
+  2. **硬隔离双 Socket DP2 双副本**（[DP2 报告](2026-11-30-taishan-dual-card-dp2/REVIEW.md)）：`--cpuset-cpus` + `KT_NUMA_NODES` 零核重叠彻底消除 2026-11-08 争用崩塌；`B=2` 全线第一（`e2e 24.63`, TTFT `10.58 s`），`B=4/8` 不及 `TP2/K64`，探索性 `B=16` 达 `55.79 e2e / 72.56 agg_dec tok/s`。
+  3. **同拓扑 `kt-cpuinfer` 80 / 96 / 112 / 128 扫描**（[扫描报告](2026-11-30-taishan-tp2-cpuinfer-sweep/REVIEW.md)）：**`96`（24/NUMA，留 8 核/节点）为实测甜点**（`1K/4K s400 = 23.47/23.55 tok/s`、`B=8` `47.81 e2e / 65.34 agg_dec / 69.85 srv_dec tok/s`），`112` 轻度回落，**`128`（0 预留核）触发 6×–14× 自旋抢占悬崖**。
+- **后续可选演进项（按需立项）**：
+  1. `TP2 / K64` 的 `kt-cpuinfer=80 vs 96` 交错复验（含 32K 回归与扩容 `c128` 后的 `B=16` 对照）及 Rank 1 本地 NUMA `mbind` 稳定化。
+  2. 面向独立任务质量的完整评测集验收（GSM8K / Arena / LongBench）与长时稳定性压测；如需继续探索 EP2，仅在引入真正丢弃非本卡 token 的 `AllToAll` 路径后重评。
 
 ---
 

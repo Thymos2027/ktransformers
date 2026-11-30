@@ -2,6 +2,15 @@
 
 更新：2026-11-30（北京时间）。本页汇总已产生的结果，供研究复盘和上游沟通使用；计划中的基准与优化不列为成果。当前执行状态见[研究状态](RESEARCH_STATUS.md)。
 
+## 2026-11-30 晚：双卡全拓扑实机横评（TP2 / EP2 / 硬隔离 DP2）与 `kt-cpuinfer` 80–128 拐点结论
+
+在同源全栈底座（`Prefill v4 + Decode D1+D2`）上完成双卡备选拓扑与 CPU 线程预算的单变量补齐：
+
+1. **Attention TP2 + MoE EP2（[报告](2026-11-30-taishan-dual-card-ep2/REVIEW.md)）**：同 `K=64`（每卡 32 互斥完整专家）、`kt-cpuinfer=80`、`--moe-a2a-backend none`。Stage 0 单层 `M=64/16384` 相对单卡 L2 仅 `0.28%`（优于 TP2 的 `1.53%`），4K 固定历史相对 TP1/TP2 均 `4/4` top-1 一致；但 32K 总耗时 `61.40 vs 57.81 s`、`s400 21.41 vs 22.27 tok/s`，`B=1/2/4/8` 解码全线小幅慢于 `TP2/K64`（`B=8` `e2e 45.42 vs 46.49`、`agg_dec 61.60 vs 63.54`）。实测证实 32K 下 `weight=0` 占位路由带来 `dev_gmm +490 ms` 抵消了 `convert_exec -450 ms` 优势。
+2. **硬隔离双 Socket DP2 双副本（[报告](2026-11-30-taishan-dual-card-dp2/REVIEW.md)）**：`r0`（NPU 2 + `--cpuset-cpus=0-63` + `KT_NUMA_NODES=0,1`）与 `r1`（NPU 5 + `--cpuset-cpus=64-127` + `KT_NUMA_NODES=2,3`）经内核审计零 CPU 核重叠、`99.998%/95.3%` 私有权重落本地 Socket，彻底消除 2026-11-08 `0.18×` 双实例崩塌。在 `B=2` 击败全部拓扑（`e2e 24.63 vs TP2 21.48` `+14.7%`，TTFT `10.58 vs 16.20 s` `-34.7%`）；在 `B=4/8` 仍不及 `TP2/K64`（`B=8` `40.45 / 59.54` vs `46.49 / 63.54`，受限于每卡 `K=28` 与 2× 预填总搬运）；探索性 **`B=16`** 达到 **`55.79 e2e / 72.56 agg_dec / 78.43 srv_sum tok/s`**（4.6 GiB/卡余量）。
+3. **同拓扑 `kt-cpuinfer` 80 / 96 / 112 / 128 扫描（[报告](2026-11-30-taishan-tp2-cpuinfer-sweep/REVIEW.md)）**：固定 `TP2/K64/mf=0.84`，四档 `1K & 4K→1000` 100% Bit-Exact、0 绑核告警。**`kt-cpuinfer=96`（每池 24 核、留 8 核/节点）为实测峰值**（`1K/4K s400 = 23.47/23.55 tok/s`，`B=8` `47.81 e2e / 65.34 agg_dec / 69.85 srv_dec tok/s`，`psi=0.25%`）；`112` 轻度回落；**`128`（0 预留核）触发自旋抢占悬崖**，`1K/4K s400` 跌至 `1.69/1.72 tok/s`（`-92.8%`）、`B=8` 跌至 `11.25 tok/s`（`psi=2.60%`）。
+4. **边界声明**：以上三项均每档单次独立启动/单轮波次；EP2 未测试 `AllToAll` 丢弃非本卡 token 路径；`TP2/K64` 尚未测试 `B=16` 与 `kt-cpuinfer=96` 下的 32K 复验；完整任务质量仍未独立验收。
+
 ## 2026-11-30：双卡 TP2 全栈阶段性验收（Step 0–2c）与 `TP2/K64/kt-cpuinfer=80` 候选归档
 
 完整复核见[双卡 TP2 阶段性验收报告](2026-11-30-taishan-dual-card-tp2-milestone/REVIEW.md)。本阶段在 TaiShan（128 物理核 = 4 NUMA × 32 核 + 2× 910B4-1 64 GiB）上完成 Step 0 → Step 0b → Step 1 → Step 2a → Step 2b → Step 2c 全链路实测，将 **`TP2 / EP1 / DP1 / K64 / kt-cpuinfer=80`**（`COPY_THREADS=20, CHUNK=16, mem_frac=0.84`）冻结为当前证据最完整的双卡部署候选（生产默认仍需按目标负载验收）：
