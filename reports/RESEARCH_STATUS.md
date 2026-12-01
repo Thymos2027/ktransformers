@@ -2,6 +2,14 @@
 
 更新：2026-12-01（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
 
+## 2026-12-01 晚间：完成 3A 收官实验（`B=2` 交叉点与 `--speculative-adaptive` `B=1..4` 单实例验证）及上游 PR 查重定稿
+
+完成并归档 [3A 收官补充节](2026-12-01-taishan-3a-mtp-acceptance/REVIEW.md)（run：`mtp3a-closing-20261201-180600`，261 次遥测最高 `59°C/55°C`，风扇最低 `9,750 RPM`，容器已销毁且双卡空闲）及 [上游 SGLang PR 草案](2026-12-01-taishan-3a-mtp-acceptance/PR_DRAFT_SGLANG_KT_SPEC_GUARD.md)：
+
+- **`B=2` 交叉点实锤**：热态 `B=2 2×1024→512` 下 `mtp2`（`S=2`）达 **`38.18 tok/s`（TPOT `51.88 ms`，`accept_len = 2.393`）**，较 `steps=0`（`31.10 tok/s`，`64.28 ms`）快 **`+22.7%`** 并反超硬隔离 DP2（`33.40 tok/s`），证实 MTP 正收益区间为 **`B=1..2`**，交叉点在 `B=2` 与 `B=4` 之间。
+- **`--speculative-adaptive` 单实例通吃 `B=1..4`**：开启 `--speculative-adaptive` + `SGLANG_SPEC_SKIP_ZERO_STEP_DRAFT_EXTEND=1`（`B=1→[2], B=2/4→[0]`），在同一容器内同时取得 **`B=1 1K/4K→1000` `26.73 / 26.91 tok/s`（`4K s400 27.56`）** 与 **`B=4` 自动回退 `steps=0` `47.84 tok/s`**（较固定 `mtp2` `33.78 tok/s` 恢复 **`+41.6%`**，保住非投机 `91.2%` 吞吐，峰值 HBM `57,287 MiB` 仍余 `~8.2 GiB/卡`）。推荐本地部署最终配置：`{"1": [2], "2": [2], "4": [0]}`。
+- **上游 PR 查重定稿**：经 `gh` 核实 `sgl-project/sglang` `main` 的 `kt_ep_wrapper.py:create_kt_config_from_server_args` 缺少 `in_speculative_scope` 保护且零重叠 PR/Issue，已完成独立 PR 草案，实验阶段正式收官。
+
 ## 2026-12-01 傍晚：完成 3C 混合流量干扰实测（在途 `B=4/8` 解码注入 `1K/4K/8K` 硬冻结 `5.59–6.71 s`，第二阶段第三步全面闭环）
 
 完成并归档 [3C 混合流量干扰报告](2026-12-01-taishan-3c-mixed-traffic/REVIEW.md)（run：`mixed3c-20261201-153500`，194 次遥测最高 `66°C/62°C`，风扇最低 `9,450 RPM`，测试容器已销毁且双卡空闲）：
