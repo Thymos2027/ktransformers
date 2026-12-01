@@ -39,18 +39,17 @@
 
 ---
 
-### 第二步：两项高信噪比轻量机制探针（零大改先测真实交叉点）
+### 第二步：两项高信噪比轻量机制探针（✅ 已完成并归档：[REVIEW.md](2026-12-01-taishan-step2-probes/REVIEW.md)）
 
-在第一步完成定版后，优先通过两个独立短探针锁定下一批确定性性能红利，不盲目先改底层大核：
-
-1. **探针 2A：同容器并发 Prefill 合批对照（`[1, 7]` vs `[8]`）+ Pinned Buffer 物理落页实测**
-   - **方法**：在同一热态 `TP2/K64/c96` 容器内（预先预热 `M=1024, 7168, 8192` 消除首次编译干扰），对照默认配置与开启原生 `--enable-prefill-delayer` / `--enable-dynamic-batch-tokenizer`（配合 `--chunked-prefill-size 16384`）能否稳定审计到单轮 `#new-seq: 8, #new-token: 8192`，量化纯单轮流转省下的 ~5.3–6.6 s TTFT 与 `e2e` 增益。
-   - **同步只读探针**：直接按 `kt_prefill_opt` 中 `pf['w13'][0/1]`、`pf['w2'][0/1]` 的真实虚拟地址检索 `/proc/<pid>/numa_maps`（或 `move_pages` 查询），实锤 Rank 0/1 锁页缓冲物理页是否跨 Socket 错位；**仅在证实错位时**再引入 `mbind(MPOL_BIND)` 对照。
-2. **探针 2B：CPU MoE 小批量（`qlen = 1 / 2 / 4 / 8 / 16`）路径交叉点微基准**
-   - **方法**：固定真实 DeepSeek-V4 Layer 0 MXFP4 GGUF 与 `4 NUMA × 24` 线程预算，在同一组输入与两组路由分布（真实高重合 Zipf/同序列相邻路由 vs 均匀低重合路由）下，直接对测现有 `forward_one` 逐 token 循环与现有 `forward_many`（含逐元素输出校验）。
-   - **决策门禁**：先测清现有两条路径的微秒级交叉点与 L3/DDR4 实际带宽行为；仅在证实 `qlen=2..16` 存在显著重读或 `m_block=256` 分块饥饿空间后，再立项开发 ARM64 NEON `4×2 / 4×4` 寄存器复用微内核并调整 `group_min_len`。
-3. **补充微探针 2C（按需）：TP2 Decode 双流与集合通信细粒度打点**
-   - 在当前 `TP2/K64/c96` 上分别采集 Rank 0/1 的侧流回调耗时、Attention/MoE `AllReduce` 耗时、LM Head 与采样耗时，明确非 CPU 段是否仍有低垂果实（并评估上游 `sglang #40673` 元数据融合补丁的实机净效应）。
+- **实验目录与运行**：`reports/2026-12-01-taishan-step2-probes/`（`step2-probes-20261201-v1`，探针 2B 与探针 2A 全绿通过）
+- **已闭环实测结论与决策门禁**：
+  1. **探针 2A：同容器并发 Prefill 合批对照（`[1, 7]` vs `[8]`）+ Pinned Buffer 物理落页实测**
+     - **合批结论（✅ 采纳并推进上游 SGLang Draft PR）**：核查 `prefill_delayer.py` 证实原生 `PrefillDelayer` 的 `queue_condition` 要求 `global_running_batch_max > 0`（在途非空），且首轮 `skip_first_delayer=True`、`slot_condition` 在空闲突发 `B <= max_running_requests`（未触及槽位剩余阈值）时亦不拦截；在 `request_receiver.py:_pull_raw_reqs` 增加仅空闲态生效的 `20 ms` ZMQ 微攒批窗口后，在**完全不变的 `--chunked-prefill-size 8192`** 下两轮均合出单次 `#new-seq: 8, #new-token: 8192`（流转轮数 `2 → 1`，实际入口等待 `1.53–1.81 ms`）：`8×1024→512` 中位 TTFT 由最后一轮纯热态 `[1, 7]` **`12.38 s` 降至 `6.79 s`（−45.2%，较含首轮 `M=7169` 编译的 ABBA 均值 `15.45 s` −56.1%）**，`e2e` 跃升至 **`63.51 tok/s`（较纯热态 `56.61 tok/s` +12.2%）**；服务端实测 `B=1` 空闲入口等待约 `20.15 ms`（客户端 `n=2` TTFT 为 `5.845 s vs 5.763 s`，采样粒度不足以量出 `20 ms` 端到端差值）。
+     - **锁页落页结论（🛑 结案不引入 `mbind`）**：`numa_maps` 与 `SYS_move_pages`（`syscall 239`）实锤 `pf['w13'][0/1]`、`pf['w2'][0/1]` 属于 `/dev/davinci_manager`（`rw-s`）驱动管理的 8 TiB SVM 映射（`512/512` 页返回 `-14 = -EFAULT`），用户态 `mbind()` 不适用；且 Rank 1 虽在奇层（NUMA 3）STNP 拷贝慢 `~54%`，但被设备侧 `~155 ms/层` 流水线掩盖，43 层 `prefetch_wait` 总和仅 `112–121 ms`（较 Rank 0 多 `28–55 ms`，`<0.9%` TTFT）。
+  2. **探针 2B：CPU MoE 小批量（`qlen = 1 / 2 / 3 / 4 / 8 / 12 / 16`）路径交叉点微基准**
+     - **交叉点与机制实锤**：8 层真实 MXFP4 GGUF（`27.36 GB`）ABBA 子进程对测 35/35 组合 **100.0% Bit-Exact**；真实并发 Zipf（`r2`）与均匀路由（`r1`）交叉点均为 **`qlen = 12`**（`qlen=8` 打平 `64.34 vs 64.11 ms`；`qlen=1..4` `forward_one` 快 `1.23×–2.39×`；`qlen=16` `forward_many` 快 `1.125×` 省 `14.04 ms`），高重合 MTP（`r4`）全程 `forward_one` 快 `1.41×–2.20×`。原因是单专家每 NUMA 仅 `855 KB << 32 MB L3`，层内重合已被 L3 吸收，且现有 `forward_many` 缺少方向 2 NEON 快核并硬编码 `m_block=256`（`up_gate` 每专家仅 2 个任务导致 24 核饥饿与长尾）。
+     - **决策门禁**：**维持现网 `moe_config.group_min_len = 10` 不变**；将 `forward_many` 方向 2 NEON + `m_block=32` 批处理重构降为中优先级（主攻 `B=12..16` 与 MTP 多 token 校验），排在第三步架构门禁之后。
+  3. **补充微探针 2C（按需并入第三步）**：TP2 Decode 双流与集合通信细粒度打点及上游 `sglang #40673` 元数据融合补丁评估。
 
 ---
 

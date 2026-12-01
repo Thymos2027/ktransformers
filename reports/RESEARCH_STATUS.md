@@ -2,6 +2,14 @@
 
 更新：2026-12-01（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
 
+## 2026-12-01 上午：完成第二阶段第二步——同热态容器 `[1, 7]` vs `[8]` 合批（TTFT 6.79 s / e2e 63.51 tok/s）、锁页落页结案与 `qlen=1..16` CPU 交叉点探针
+
+完成并归档 [Step 2 探针报告](2026-12-01-taishan-step2-probes/REVIEW.md)（run：`step2-probes-20261201-v1`，探针 2B/2A 全绿，259 次遥测最高 `63°C/60°C`，风扇最低 `9,525 RPM`，测试容器已销毁且双卡空闲）：
+
+1. **探针 2A-合批（空闲态 `20 ms` ZMQ 微攒批）**：在同一热态 `TP2/K64/c96` 容器（保持 `--chunked-prefill-size 8192` 不变）内实锤 `B=8` 拆批源于 ZMQ 投递时差（`1.5–14.3 ms`）；开启空闲态 `20 ms` 窗口后，`8×1024→512` 两轮均合批为单次 `#new-seq: 8, #new-token: 8192`（流转轮数 `2 → 1`，实际入口等待 `1.53–1.81 ms`），中位 TTFT 由纯热态 `[1, 7]` **`12.38 s` 降至 `6.79 s`（−45.2%）**，`e2e` 由 `56.61` 升至 **`63.51 tok/s`（+12.2%）**；服务端实测 `B=1` 空闲入口等待约 `20.15 ms`。
+2. **探针 2A-锁页落页（正式结案 `mbind`）**：精确虚拟地址 `numa_maps` 与 `SYS_move_pages`（`syscall 239`）实锤 `aclrtMallocHost` 锁页缓冲位于 `/dev/davinci_manager` 驱动共享 VMA（`512/512` 页返回 `-14 = -EFAULT`），用户态 `mbind()` 不适用；且 Rank 1 奇层拷贝（`~119 ms/层`）已被设备侧流水线掩盖，43 层 `prefetch_wait` 总和仅 `112–121 ms`（占 `6.79 s` TTFT `<0.9%`）。
+3. **探针 2B-CPU MoE `qlen=1..16` 交叉点**：8 层真实 GGUF（`27.36 GB`）ABBA 子进程对测 35/35 项 **100.0% Bit-Exact**；真实并发 Zipf 路由交叉点为 **`qlen = 12`**（`qlen=8` 打平，`qlen=1..4` `forward_one` 快 `1.23×–2.39×`，`qlen=16` `forward_many` 快 `1.125×` 省 `14.04 ms`），高重合 MTP 全程 `forward_one` 胜出（单专家 `855 KB/NUMA << 32 MB L3` 已命中 L3，且现有 `forward_many` 缺方向 2 NEON 快核并硬编码 `m_block=256` 致 24 核饥饿）。确认保留 `group_min_len = 10` 不变；下一步待命进入[研究计划](RESEARCH_PLAN.md)第三步。
+
 ## 2026-12-01 凌晨：完成第二阶段第一步——双卡候选 `TP2/K64/kt-cpuinfer=96` 四合一定版验收通过
 
 执行并一次性验收 [定版报告](2026-12-01-taishan-tp2-c96-finalization/REVIEW.md)（run：`tp2-c96-final-20261201-v1`，7/7 容器阶段 `PASSED=True`，840 次温控遥测最高 `70°C/60°C`，风扇最低 `9,675 RPM`，远端清理通过）：
