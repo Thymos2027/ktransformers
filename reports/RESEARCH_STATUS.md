@@ -2,6 +2,22 @@
 
 更新：2026-12-01（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
 
+## 2026-12-01 下午：完成 3A 原生 `mtp.0` 投机解码正式验收（单步 ABBA + 多步 `num_steps=2/3` 全闭环，`B=1` 稳态达 `27.58 tok/s`，`B=4` 明确退化边界）
+
+完成并归档 [3A 正式验收报告](2026-12-01-taishan-3a-mtp-acceptance/REVIEW.md)（run：`mtp3a-formal-20261201-135030`，7 阶段 `off_a → mtp1_a → mtp1_b → off_b` + `mtp1_w → mtp2_a → mtp3_a` 100% 全绿通过，791 次遥测最高 `64°C/60°C`，风扇最低 `9,675 RPM`，容器已销毁且双卡空闲）：
+
+1. **贪心输出对照（冻结 `1K/4K → 1000`）**：同模式跨加载 100% Bit-Exact（`off_a == off_b`，`mtp1_a == mtp1_b == mtp1_w`）；跨模式首次分叉（`1024@36` 与 `4096@9`）经 6 阶段固定历史 top-5 logprob 复查证实为近距 top-3 候选数值舍入（`4096@9` 上 `mtp` 命中全 W8A8 预填 top-1），无 KV/位置索引缺陷。
+2. **`B=1` 净收益与多步甜点（客户端同口径）**：单步 `mtp1` ABBA 正反配对全胜——`1K/4K→1000` TPOT **`42.64/42.90 → 37.12/38.65 ms`（−12.96% / −9.92%）**、Decode **`23.45/23.31 → 26.95/25.88 tok/s`（+14.89% / +11.02%）**、总耗时 **`−11.50% / −8.41%`**（`accept_len = 1.83 / 1.79`，峰值 HBM `+3.62 GiB/卡`）；**`mtp2`（`num_steps=2`）为 `B=1` 最佳甜点**（`1K/4K` Decode **`26.97 / 26.80 tok/s`**，**`4K s400 = 27.58 tok/s` `+18.04%`**，`accept_len = 2.22 / 2.31`）；`mtp3` 跨过拐点回落（`4K` 反慢 `−2.74%`）。
+3. **`B=4` 并发边界实锤**：即使经 160-token 跨页预热，`B=4 4×1024→512` 下 `mtp1_w / mtp2_a / mtp3_a` 聚合解码仍退化至 **`33.70 / 33.78 / 31.06 tok/s`**（vs `off` `52.44 tok/s`，**−35.6% 至 −40.8%**），因 CPU MoE 随 `qlen` 翻倍成为硬瓶颈。明确部署口径：**`B=1` 低延迟推荐启用 `mtp1/mtp2`，`B>=4` 并发保持无投机 `TP2/K64/c96`**。
+
+## 2026-12-01 午间：完成第二阶段第三步三项门禁——原生 `mtp.0` 投机解码打通（稳态 `25.3–27.5 tok/s`）、EP2 32K 本地紧凑路由（−188.8 ms）与 TP2 非 CPU 段细粒度打点（2C）
+
+完成并归档 [Step 3 探针报告](2026-12-01-taishan-step3-probes/REVIEW.md)（runs：`step3-probes-20261201-124200` + `step3-probes-20261201-131800`，共 436 次遥测最高 `72°C/70°C`，风扇最低 `9,750 RPM`，全部测试容器已销毁且双卡空闲）：
+
+1. **探索项 3A（原生 `mtp.0` 投机解码最小可行性门禁，✅ 通过并突破单请求瓶颈）**：在 `TP2 / K64 / c96` 上新增 `in_speculative_scope` 保护（使 `mtp.0` 全部 256 W8A8 专家直驻双卡 NPU，约 `+3.1 GiB/卡`）并修复上游 SGLang `DeepseekV4ForCausalLM.hf_to_sglang_mapper` 遗漏 `mtp.0.*` / `mtp.0.head` 的缺陷后，通过 `--speculative-algorithm EAGLE --speculative-num-steps 1 --speculative-eagle-topk 1 --speculative-num-draft-tokens 2` 成功捕获 `NPUGraph`（`npu graph: True`），短功能 `2/2` 通过；两轮实测 `accept len = 1.90–2.00`（接受率 `90%–100%`）、热态单步总耗 `~70–74 ms`（盈亏平衡线 `1.69`），热态客户端实测 **`25.26 tok/s`**、服务端稳态 **`25.0–27.5 tok/s`**（反超非投机 `23.4 tok/s` `+8%–17%`）。
+2. **探索项 3B（EP2 32K Prefill 本地紧凑路由，✅ 门禁通过但维持 TP2 首选）**：Stage 0 单层 `M=31540` 下 `compact_v2`（`npu_moe_init_routing_v2` `active_expert_range`）通过 `r0_r1_byte_exact=True`、`cos=0.99999455` 门禁，单层 GMM `39.73 → 34.15 ms`（−14.0%）；Stage 1 同热态 `EP2/K64/c96` 32K ABBA 实测 TTFT `11.821 → 11.632 s`（**−188.8 ms / −1.60%**，16K **−173.1 ms**）。不改变 `TP2/K64/c96` 双卡首选结论。
+3. **微探针 2C（TP2 Decode 非 CPU 细粒度打点与 `#40673` 评估，✅ 彻底量化）**：`B=1/4/8` 下 `NPUGraph` 设备耗时 `dev_replay_ms` 占 TPOT 的 **`92.0% / 95.3% / 96.9%`**（Graph 外主机间隙仅 **`3.47 / 3.57 / 3.66 ms`**），定界上游 `sglang #40673` 净收益上限约 `1.5–2.5 ms`（`B=8` 约 `1.5%–2.2%`）；Graph 内非 CPU 残差恒定在 **`~27.6–33.6 ms`**，CPU MoE 随 `B` 线性增至 **`81.4 ms`（`B=8` 占 `68.8%`）**。
+
 ## 2026-12-01 上午：完成第二阶段第二步——同热态容器 `[1, 7]` vs `[8]` 合批（TTFT 6.79 s / e2e 63.51 tok/s）、锁页落页结案与 `qlen=1..16` CPU 交叉点探针
 
 完成并归档 [Step 2 探针报告](2026-12-01-taishan-step2-probes/REVIEW.md)（run：`step2-probes-20261201-v1`，探针 2B/2A 全绿，259 次遥测最高 `63°C/60°C`，风扇最低 `9,525 RPM`，测试容器已销毁且双卡空闲）：

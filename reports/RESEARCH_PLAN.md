@@ -49,18 +49,18 @@
   2. **探针 2B：CPU MoE 小批量（`qlen = 1 / 2 / 3 / 4 / 8 / 12 / 16`）路径交叉点微基准**
      - **交叉点与机制实锤**：8 层真实 MXFP4 GGUF（`27.36 GB`）ABBA 子进程对测 35/35 组合 **100.0% Bit-Exact**；真实并发 Zipf（`r2`）与均匀路由（`r1`）交叉点均为 **`qlen = 12`**（`qlen=8` 打平 `64.34 vs 64.11 ms`；`qlen=1..4` `forward_one` 快 `1.23×–2.39×`；`qlen=16` `forward_many` 快 `1.125×` 省 `14.04 ms`），高重合 MTP（`r4`）全程 `forward_one` 快 `1.41×–2.20×`。原因是单专家每 NUMA 仅 `855 KB << 32 MB L3`，层内重合已被 L3 吸收，且现有 `forward_many` 缺少方向 2 NEON 快核并硬编码 `m_block=256`（`up_gate` 每专家仅 2 个任务导致 24 核饥饿与长尾）。
      - **决策门禁**：**维持现网 `moe_config.group_min_len = 10` 不变**；将 `forward_many` 方向 2 NEON + `m_block=32` 批处理重构降为中优先级（主攻 `B=12..16` 与 MTP 多 token 校验），排在第三步架构门禁之后。
-  3. **补充微探针 2C（按需并入第三步）**：TP2 Decode 双流与集合通信细粒度打点及上游 `sglang #40673` 元数据融合补丁评估。
+  3. **补充微探针 2C（✅ 已并入第三步完成并归档：[REVIEW.md](2026-12-01-taishan-step3-probes/REVIEW.md)）**：实测 `B=1/4/8` 下 `NPUGraph` 设备执行占 TPOT 的 `92.0% / 95.3% / 96.9%`（Graph 外主机间隙仅 `3.47–3.66 ms`），定界上游 `sglang #40673` 元数据融合净收益上限约 `1.5–2.5 ms`（`B=8` 约 `1.5%–2.2%`），并测明 Graph 内非 CPU 残差恒定在 `~27.6–33.6 ms`、CPU MoE 随 `B` 线性攀升（`12.2 → 38.6 → 81.4 ms`）。
 
 ---
 
-### 第三步：探索性架构特性独立门禁（逐项单独立项，过门禁再谈吞吐）
+### 第三步：探索性架构特性独立门禁（3A/3B/2C ✅ 已完成并归档：[REVIEW.md](2026-12-01-taishan-step3-probes/REVIEW.md)；3C 待命）
 
-1. **探索项 3A：原生 `mtp.0`（`NEXTN`）投机解码最小可行性探针**
-   - **前置依据**：`DeepSeek-V4-Flash-W8A8`（1,572 个 `mtp.0.*` 键）与原始 FP4（1,575 个键）均已自带 1 层 MTP，部署分支已有 `DeepseekV4ForCausalLMNextN`。
-   - **门禁内容**：不预设吞吐数字，先验证 ① MTP 权重加载与 KV/位置索引提交无报错；② 单请求贪心输出与非投机基线的一致性；③ 实测单步平均接受 token 数与 `draft + verify` 端到端单步墙钟耗时，据此计算盈亏平衡点（及是否依赖探针 2B 的小批量 CPU MoE 优化）。
-2. **探索项 3B：EP2 32K Prefill 本地紧凑路由探针**
-   - **门禁内容**：针对 [EP2 报告](2026-11-30-taishan-dual-card-ep2/REVIEW.md) 中 32K `dev_gmm` 因零权重占位多出的 `+490 ms`，先在 Eager Streaming Prefill 中实现本地 `in_shard` 有效路由压紧（保留输出 `AllReduce`，零额外 `AllToAll`），核验逐字节/数值等价性与 32K TTFT 净收益；Decode 侧因静态 `NPUGraph` 固定形状约束暂不混改。
-3. **探索项 3C：在线混合流量干扰评估与生产架构演进（RadixCache / 槽位回收 / `1P1D`）**
+1. **探索项 3A：原生 `mtp.0`（`NEXTN`）投机解码正式验收（✅ 单步 ABBA 与多步 `num_steps=2/3` 全闭环：[REVIEW.md](2026-12-01-taishan-3a-mtp-acceptance/REVIEW.md)）**
+   - **实机突破与缺陷定位**：补齐 `in_speculative_scope` 保护（`mtp.0` 全部 256 W8A8 专家直驻 NPU，`+3.62 GiB/卡`）与上游 SGLang `DeepseekV4ForCausalLM.hf_to_sglang_mapper` 遗漏的 `mtp.0.* → model.decoder.*` / `mtp.0.head → model.shared_head.head` 映射后，在固定 `TP2 / K64 / c96` 上完成 7 阶段零插桩正式验收（`off_a → mtp1_a → mtp1_b → off_b` + `mtp1_w → mtp2_a → mtp3_a`，run：`mtp3a-formal-20261201-135030`）。
+   - **贪心对照与 `B=1` / `B=4` 边界结论**：冻结 `1K/4K→1000` 同模式跨加载 100% Bit-Exact，跨模式分叉（`1024@36` / `4096@9`）经固定历史 top-5 logprob 复查证实为近距 top-3 候选舍入差（无索引缺陷）。`B=1` 冻结 `1K/4K→1000` 客户端同口径下，`mtp1` ABBA 稳定提速 **`+14.89% / +11.02%`**（`26.95 / 25.88 tok/s`，`s400 27.11 / 26.05`，`accept_len 1.83 / 1.79`），**`mtp2` 为 `B=1` 最佳甜点**（`1K 26.97 / 4K 26.80 tok/s`，**`4K s400 27.58 tok/s` `+18.04%`**，`accept_len 2.22 / 2.31`），`mtp3` 跨过拐点回落（`4K` 反慢 `−2.7%`）；而 **`B=4` 并发下 `mtp1/2/3` 均显著退化（`agg_dec 33.7–31.1 vs 52.44 tok/s`，−36% 至 −41%）**。明确部署边界：`B=1` 低延迟可选 `mtp1/mtp2`，并发场景（`B>=4`）关闭投机解码。
+2. **探索项 3B：EP2 32K Prefill 本地紧凑路由探针（✅ 门禁通过，有效但维持 TP2 首选）**
+   - **实测结果**：Stage 0 单层 `M=31540` 下 `compact_v2`（`npu_moe_init_routing_v2` `active_expert_range`）通过 `r0_r1_byte_exact=True`、`cos=0.99999455` 精度门禁，单层 GMM 从 `39.73` 压至 `34.15 ms`（−14.0%）；Stage 1 同热态 `EP2/K64/c96` 32K ABBA 实测 TTFT 从 `11.821 s` 降至 **`11.632 s`（−188.8 ms，−1.60%，正反配对 100% 改善）**，16K TTFT 降 `173.1 ms`（−2.23%）。因收益不足以扭转 EP2 解码劣势，维持 `TP2/K64/c96` 首选不变。
+3. **探索项 3C：在线混合流量干扰评估与生产架构演进（RadixCache / 槽位回收 / `1P1D`）（待命）**
    - 先用真实交错到达负载（在途 `B=4/8` 解码期间插入 `1K–8K` 新请求）实测 Streaming Prefill 对在途请求 ITL P95/P99 的真实阻塞幅度与驻留掩码扰动；再按线上场景决定是否推进 RadixCache 前缀直方图兼容、`3.22 GiB/卡` 流式槽回收或双 Socket `1P1D` 分离。
 
 ---
