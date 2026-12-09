@@ -1,0 +1,254 @@
+"""Thermally-guarded A/B orchestrator for KT_OVERLAP_SHARED_EXPERTS=0 (base0) vs 1 (opt0)."""
+import datetime as dt
+import json
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+STEP1_DIR = HERE.parent / '2026-12-01-taishan-tp2-c96-finalization'
+sys.path.insert(0, str(HERE.parent / '2026-11-27-taishan-residency-ablation'))
+from telemetry_policy import direct_sample
+from thermal_policy import SustainedTemperature
+
+FULLSTACK_REF = '/data/deploy/dsv4-tp2-fullstack-v4-d1d2-20261128-175600-final'
+STEP0B_REF = '/data/deploy/dual-tp2-20261130-step0b-v1'
+IMAGE = 'sha256:f03917b88b3696659b70e2e11c3190978af4732d87be05fc624245b9bb6f6b3e'
+ORIGINAL = 'dsv4-kt-20261104'
+PHASES = ['opt0', 'base0']
+
+
+def now_run_id():
+    tz = dt.timezone(dt.timedelta(hours=8))
+    return 'shared-overlap-' + dt.datetime.now(tz).strftime('%Y%m%d-%H%M%S')
+
+
+def command(args, timeout=60):
+    result = subprocess.run(
+        args, capture_output=True, text=True, encoding='utf-8', errors='replace',
+        timeout=timeout, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+    )
+    if result.returncode:
+        raise RuntimeError(f'{args[0]} failed ({result.returncode}): {result.stderr.strip()}')
+    return result.stdout.strip()
+
+
+def ssh(*args, timeout=60):
+    return command(['ssh', '-n', '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8',
+                    'taishan', shlex.join(args)], timeout)
+
+
+def docker(*args, timeout=60):
+    return ssh('sudo', '-n', 'docker', *args, timeout=timeout)
+
+
+def write_json(path: Path, value):
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(value, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    tmp.replace(path)
+
+
+def container_state(name: str):
+    return json.loads(docker('inspect', '--format', '{{json .State}}', name))
+
+
+def telemetry(run: Path, policy: SustainedTemperature):
+    sample = direct_sample()
+    alarm = policy.check(sample['cards'], sample['sampled_at'])
+    if len(sample['fans']) != 4 or min(sample['fans'].values()) < 4500:
+        alarm = f'Fan telemetry missing or below 4500 RPM: {sample["fans"]}'
+    if sample['acquisition_seconds'] > 10:
+        alarm = 'Fan/NPU telemetry took more than 10 seconds to acquire'
+    with (run / 'thermal.jsonl').open('a', encoding='utf-8') as log:
+        log.write(json.dumps(sample) + '\n')
+    if alarm:
+        raise RuntimeError(alarm)
+    return sample
+
+
+def wait_idle(run: Path, policy: SustainedTemperature):
+    for _ in range(25):
+        s = telemetry(run, policy)
+        if all(f'No running processes found in NPU {n}' in s['npu_raw'] for n in (2, 5)):
+            return s
+        time.sleep(2)
+    s = telemetry(run, policy)
+    if not all(f'No running processes found in NPU {n}' in s['npu_raw'] for n in (2, 5)):
+        raise RuntimeError('TaiShan NPU 2/5 must both be idle')
+    return s
+
+
+def start_container(name: str, phase: str, remote: str):
+    args = [
+        'run', '-d', '--init', '--name', name, '--restart', 'no', '--network', 'host',
+        '--ipc', 'host', '--privileged', '--security-opt', 'seccomp=unconfined',
+        '--ulimit', 'memlock=-1', '--ulimit', 'stack=67108864',
+        '--volumes-from', ORIGINAL + ':ro',
+        '-v', remote + ':/experiment:rw',
+        '-v', FULLSTACK_REF + '/kt-kernel-opt/python:/opt/pypkg/kt_kernel:ro',
+        '-w', '/experiment',
+    ]
+    for d in ('davinci2', 'davinci5', 'davinci_manager', 'devmm_svm', 'hisi_hdc'):
+        args.extend(['--device', '/dev/' + d])
+    return docker(*args, '--entrypoint', '/bin/bash', IMAGE, '/experiment/launch_shared.sh', phase)
+
+
+def stop_container(name: str, run: Path, phase: str):
+    listing = docker('ps', '-a', '--filter', f'name=^{name}$', '--format', '{{.Names}}')
+    if listing != name:
+        return
+    state = container_state(name)
+    if state['Running']:
+        docker('stop', '--time', '45', name, timeout=80)
+    for _ in range(15):
+        state = container_state(name)
+        if not state['Running']:
+            break
+        time.sleep(2)
+    logs = subprocess.run(
+        ['ssh', '-n', '-T', '-o', 'BatchMode=yes', 'taishan',
+         shlex.join(['sudo', '-n', 'docker', 'logs', name])],
+        capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60,
+        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+    )
+    (run / f'{phase}.container.log').write_text((logs.stdout or '') + (logs.stderr or ''), encoding='utf-8')
+    write_json(run / f'{phase}.container-state.json', state)
+    docker('rm', '-f', name, timeout=30)
+
+
+def scp_back(remote: str, fname: str, dst_dir: Path):
+    subprocess.run(
+        ['scp', '-q', f'taishan:{remote}/{fname}', str(dst_dir / fname)],
+        capture_output=True, text=True, timeout=60,
+        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+    )
+
+
+def run_phase(run_id: str, remote: str, run: Path, policy: SustainedTemperature, phase: str):
+    name = f'{run_id}-{phase}'
+    print(f'=== Starting {phase} ===', flush=True)
+    stop_container(name, run, phase)
+    wait_idle(run, policy)
+    start_container(name, phase, remote)
+    remote_log = f'{remote}/{phase}-bench.log'
+    pid = ssh(
+        'bash', '-c',
+        f'nohup python3 {remote}/bench_shared.py {remote} {phase} > {remote_log} 2>&1 < /dev/null & echo $!',
+    ).strip()
+    print(f'[{phase}] remote client pid={pid}', flush=True)
+
+    deadline = time.monotonic() + 2000
+    failed_err = None
+    try:
+        while True:
+            telemetry(run, policy)
+            alive = ssh('bash', '-c', f'kill -0 {pid} 2>/dev/null && echo ALIVE || echo DEAD').strip() == 'ALIVE'
+            if not alive:
+                break
+            if not container_state(name)['Running']:
+                failed_err = f'Container {name} exited unexpectedly'
+                break
+            if time.monotonic() >= deadline:
+                failed_err = f'Phase {phase} timed out'
+                break
+            time.sleep(3)
+    finally:
+        ssh('bash', '-c', f'kill {pid} 2>/dev/null || true', timeout=15)
+        stop_container(name, run, phase)
+
+    for fname in (f'{phase}-bench.log', f'{phase}-progress.json', f'{phase}-summary.json'):
+        scp_back(remote, fname, run)
+    wait_idle(run, policy)
+
+    if failed_err:
+        raise RuntimeError(failed_err)
+    res = json.loads((run / f'{phase}-summary.json').read_text(encoding='utf-8'))
+    clog = (run / f'{phase}.container.log').read_text(encoding='utf-8', errors='replace')
+    audit_hits = len(re.findall(r'\[KT_SHARED_OVERLAP AUDIT\] rank=0 .* bs=1 graph=True active=True', clog))
+    res['audit_r0_bs1_graph_layers'] = audit_hits
+    print(f'[{phase}] DONE audit_r0_bs1_graph_layers={audit_hits}', flush=True)
+    return res
+
+
+def main():
+    run_id = sys.argv[1] if len(sys.argv) > 1 else now_run_id()
+    run = HERE / 'runs' / run_id
+    run.mkdir(parents=True, exist_ok=True)
+    remote = f'/data/deploy/{run_id}'
+    policy = SustainedTemperature()
+
+    try:
+        wait_idle(run, policy)
+        print(f'[{run_id}] Both NPUs (2 & 5) idle. Preparing remote {remote}...', flush=True)
+        ssh(
+            'bash', '-c',
+            f'mkdir -p {remote}/logs {remote}/mxfp4-kernel && '
+            f'if [ ! -d {remote}/sglang ]; then cp -a {FULLSTACK_REF}/sglang {remote}/sglang; fi && '
+            f'cp -a {STEP0B_REF}/mxfp4-kernel/libmxfp4fast.so {remote}/mxfp4-kernel/ && '
+            f'cp -a {STEP0B_REF}/mxfp4-kernel/libkthostcopy.so {remote}/mxfp4-kernel/ && '
+            f'chmod +x {remote}/mxfp4-kernel/*.so',
+            timeout=120,
+        )
+        step1_files = ['prepare_tp2_sglang.py', 'kt_prefill_opt.py', 'mxfp4_fused_fast.cpp', 'kt_host_copy.cpp']
+        local_files = ['prepare_shared_overlap_sglang.py', 'launch_shared.sh', 'bench_shared.py']
+        command(
+            ['scp', '-q', *[str(STEP1_DIR / f) for f in step1_files],
+             *[str(HERE / f) for f in local_files], f'taishan:{remote}/'],
+            timeout=90,
+        )
+        ssh(
+            'bash', '-c',
+            f'sed -i "s/\\r$//" {remote}/launch_shared.sh && chmod +x {remote}/launch_shared.sh && '
+            f'python3 {remote}/prepare_tp2_sglang.py {remote}/sglang {remote} && '
+            f'python3 {remote}/prepare_shared_overlap_sglang.py {remote}/sglang && '
+            f'touch {remote}/mxfp4-kernel/libmxfp4fast.so {remote}/mxfp4-kernel/libkthostcopy.so',
+            timeout=90,
+        )
+        print(f'[{run_id}] Remote patched OK.', flush=True)
+
+        results = {}
+        for phase in PHASES:
+            results[phase] = run_phase(run_id, remote, run, policy, phase)
+
+        b0, o0 = results['base0'], results['opt0']
+        bit_exact_1k = (b0['formal_1k']['output_ids_sha256'] == o0['formal_1k']['output_ids_sha256'])
+        bit_exact_4k = (b0['formal_4k']['output_ids_sha256'] == o0['formal_4k']['output_ids_sha256'])
+
+        comp = dict(
+            bit_exact_1k=bit_exact_1k,
+            bit_exact_4k=bit_exact_4k,
+            audit_base0_r0_bs1=b0['audit_r0_bs1_graph_layers'],
+            audit_opt0_r0_bs1=o0['audit_r0_bs1_graph_layers'],
+            b1_1k_tpot_ms=dict(base=b0['formal_1k']['tpot_ms'], opt=o0['formal_1k']['tpot_ms'],
+                               delta=round(o0['formal_1k']['tpot_ms'] - b0['formal_1k']['tpot_ms'], 3)),
+            b1_1k_s400_tps=dict(base=b0['formal_1k']['s400_tps'], opt=o0['formal_1k']['s400_tps']),
+            b1_4k_tpot_ms=dict(base=b0['formal_4k']['tpot_ms'], opt=o0['formal_4k']['tpot_ms'],
+                               delta=round(o0['formal_4k']['tpot_ms'] - b0['formal_4k']['tpot_ms'], 3)),
+            b1_4k_s400_tps=dict(base=b0['formal_4k']['s400_tps'], opt=o0['formal_4k']['s400_tps']),
+            b8_agg_dec_tps=dict(base=b0['formal_b8']['agg_dec_tps'], opt=o0['formal_b8']['agg_dec_tps']),
+            b8_tpot_ms=dict(base=b0['formal_b8']['med_tpot_ms'], opt=o0['formal_b8']['med_tpot_ms'],
+                            delta=round(o0['formal_b8']['med_tpot_ms'] - b0['formal_b8']['med_tpot_ms'], 3)),
+        )
+        write_json(run / 'comparison.json', comp)
+        write_json(run / 'status.json', dict(phase='complete', passed=True, run_id=run_id, cleanup_verified=True))
+        print('=== SHARED OVERLAP A/B COMPLETE ===', flush=True)
+        print(json.dumps(comp, indent=2, ensure_ascii=False), flush=True)
+    except Exception as exc:
+        write_json(run / 'status.json', dict(phase='failed', error=f'{type(exc).__name__}: {exc}', run_id=run_id))
+        for phase in PHASES:
+            try:
+                stop_container(f'{run_id}-{phase}', run, phase)
+            except Exception:
+                pass
+        try:
+            wait_idle(run, policy)
+        except Exception:
+            pass
+        raise
+
+
+if __name__ == '__main__':
+    main()
