@@ -1,0 +1,27 @@
+# TaiShan Kunpeng 920 STREAM + Read-Only Bandwidth Result (2026-12-07)
+
+Collected manually on `taishan200` (`/tmp/stream_kunpeng`, `STREAM_ARRAY_SIZE=40000000` = 320 MB/array x3).
+Host snapshot at collection: `load average: 5.64, 11.27, 10.20`; NPU 2 idle (`AICore=0%`, `86.8 W`, `62 C`, `sglangschedul` loaded `56,831 MiB`); NPU 5 idle (`AICore=0%`, `79.6 W`, `57 C`).
+
+## Summary Table
+
+| Config | STREAM Copy Best/Avg (GB/s) | STREAM Triad Best/Avg (GB/s) | Read-Only Best/Avg (GB/s) | Theoretical 1-NUMA Peak (93.86 GB/s) |
+| :--- | :---: | :---: | :---: | :---: |
+| NUMA 0, 24 threads (matches `kt-cpuinfer=96`) | 50.57 / 50.25 | 54.71 / 54.52 | 66.49 / 65.27 | Read-Only 70.8% / Triad 58.3% |
+| NUMA 2, 24 threads (Socket 1 check) | 51.21 / 51.08 | 55.27 / 55.18 | 66.73 / 65.91 | Read-Only 71.1% / Triad 58.9% |
+| NUMA 0, 32 threads (full physical NUMA) | 60.18 / 59.88 | 61.87 / 61.53 | 71.80 / 70.75 | Read-Only 76.5% / Triad 65.9% |
+| 4 NUMA x 24 = 96 threads (global barrier, loadavg 5.64) | 88.78 / 86.36 | 87.47 / 85.55 | 96.93 / 95.48 | Note: likely straggler/first-touch limited; single-NUMA above is authoritative per-NUMA roofline |
+
+## Mapping to Decode D2 ARM64 NEON MXFP4 Kernel (`kt-cpuinfer=96`, 24 threads/NUMA)
+
+- Single-NUMA theoretical DDR4-2933 x 4ch peak: **93.86 GB/s**
+- Single-NUMA 24-thread measured `STREAM Triad` (R+W): **54.71–55.27 GB/s**
+- Single-NUMA 24-thread measured `Read-Only` (pure DDR4 read): **66.49–66.73 GB/s** (avg **65.27–65.91 GB/s**)
+- Decode D2 `gateup` effective weight bandwidth (**60.5 GB/s/NUMA**):
+  - **91.0%** of 24-thread measured `Read-Only` Best (**92.7%** of Avg)
+  - **64.5%** of theoretical 4-channel DDR4 peak (93.86 GB/s)
+- Decode D2 `down` effective weight bandwidth (**57.5 GB/s/NUMA**):
+  - **86.5%** of 24-thread measured `Read-Only` Best (**88.1%** of Avg)
+  - **61.3%** of theoretical 4-channel DDR4 peak (93.86 GB/s)
+- Scaling check (24 -> 32 threads/NUMA, +33% cores): `Read-Only` rises only +8.0% (66.49 -> 71.80 GB/s), confirming DDR4 memory controller saturation explains why `kt-cpuinfer` 96 -> 112/128 gave no net gain and triggered spin-preemption cliff at 128.
+- Socket symmetry check: NUMA 2 (66.73 GB/s) >= NUMA 0 (66.49 GB/s), ruling out hardware memory-channel degradation as the cause of earlier `tp2` straggler latency.
