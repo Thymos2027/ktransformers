@@ -2,6 +2,19 @@
 
 更新：2026-12-10（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
 
+## 2026-12-10 晚间：完成 Priority 1–3 三大前沿优化实机闭环（全栈合体 `B=4 73.2 / B=8 79.1 tok/s` + Prefill v5 `4K TTFT 4.60 s / B=8 5.07 s` + MoE AR 重叠边界结案）
+
+依次完成三项全栈集成与底层突破实机验收（共 984 次 3 秒遥测最高 `69°C/64°C`，风扇最低 `7,650 RPM`，全程 `graphF=0`，全部测试容器已销毁且双卡恢复空闲）：
+
+1. **Priority 1 — 全栈合体终版 + 原生 `KT_DYNAMIC_RESIDENT_GUARD=1` + 自适应 `B=1..8`**（[报告](2026-12-10-taishan-unified-stack-v1/REVIEW.md)，`unified-v1-20261210`）：
+   - 将 12-09 三连发（`Shared Overlap` + `NEON Small-Batch MXFP4` + `Fast Graph Meta`）与原生 `dyn_guard`（`running_req==0 or new_seq>=running_req`）、`30 ms` ZMQ 空闲攒批、`KT_PREFILL_STREAM_THRESHOLD=640` 合于单一容器（`max_total_tokens=147456`, `bs=[1,2,3,4,8,9]`，峰值 HBM `61,578 MiB`）。
+   - **MTP2 正收益边界拓宽至 `B=4`**：单容器一次性取得 `M=512` CPU 预填 **`2.82 s`**、`B=1 1K/4K` **`32.87 / 32.69 tok/s`（`4K s400 33.46`，Bit-Exact）**、`B=2` **`50.94 tok/s`（TTFT `5.70 s`, `e2e 39.74`）**、`B=3` **`63.76 tok/s`（`e2e 51.21`）**、`B=4` 热态 **`71.45 tok/s`（`ar_base` 复测达 `73.20 / e2e 60.43`，TPOT `51.9–52.7 ms`）**、`B=8` **`77.08 tok/s`（`ar_base` `79.09 / e2e 66.22`）**；`B=8 + 4K` 混部原生守卫实锤零覆写常驻槽。
+2. **Priority 2 — Decode MoE `HCCL AllReduce` 与 CPU MoE 重叠单变量 A/B**（[报告](2026-12-10-taishan-moe-ar-overlap/REVIEW.md)，`moe-ar-overlap-20261210`）：
+   - 实现无锁 `/dev/shm` 纯 C++ `aclrtLaunchCallback` 桥接（`43/43` 层双 rank 激活、短功能 `2/2` 通过），证实额外 43 次 ACL 回调 + Rank 1 跨 Socket 自旋与 H2D 开销抵消了 `~3.0 ms` AllReduce 节省（`B=1 4K +0.07% / s400 +1.2%`、`B=2 +0.19%`、`B=4 −0.88%`、`B=8 −2.66%` 且改变 BF16 累加序），明确结论：**生产保持 `KT_OVERLAP_MOE_AR=0`**。
+3. **Priority 3 — Prefill v5（跳过常驻 `K=64` 专家 + 裸 ACL D2D 直拷 + `RING_DEPTH=4`）单变量 A/B**（[报告](2026-12-10-taishan-prefill-v5/REVIEW.md)，`prefill-v5-20261210`）：
+   - 新增 `kt_copy_pool_copy_layer_tp_indexed` 仅搬运/传输/反量化 192 个缺失专家，并用裸 `acl.rt.memcpy_async(D2D)` 替代 PyTorch `FRACTAL_NZ` 切片拷贝（消除 v1 的 `+700 ms` 格式拷贝开销）叠加 4-chunk 预排 H2D：
+   - 相对 Prefill v4 全线狂降 **`−20% ~ −24.5%` TTFT**：`1K` **`5.81 → 4.39 s`（`r1 4.15 s`，−24.5%）**、`4K` **`5.90 → 4.60 s`（−22.1%）**、`7K` **`6.49 → 5.18 s`（−20.2%）**、`B=4` **`5.92 → 4.58 s`（−22.5%）**、`B=8` **`6.64 → 5.07 s`（−23.6%）**，`B=8 e2e` 刷新至 **`66.26 tok/s`（`r1 66.50`）**。
+
 ## 2026-12-10：完成 4 项 P0 收官补洞全量实机闭环（STREAM 屋顶线 + 3C 驻留覆写归因 + 2A ZMQ 不满额/交错敏感性 + 3A 自适应 `B=1..4` 单实例终验）
 
 全部 4 项 P0 补洞实验 100% 全绿通过并归档至 [P0 收官补洞报告](2026-12-07-taishan-p0-closing/REVIEW.md)（共 1,107 次 3 秒遥测最高 `74°C/68°C`，风扇最低 `7,650 RPM`，全程 `graphF=0`，全部容器已销毁且双卡空闲，原容器 `dsv4-kt-20261104` 保持停止）：
