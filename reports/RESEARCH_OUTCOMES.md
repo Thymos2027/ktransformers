@@ -1,6 +1,11 @@
 # taishan 阶段成果与证据边界
 
-更新：2026-12-11（北京时间）。本页汇总已产生的结果，供研究复盘和上游沟通使用；计划中的基准与优化不列为成果。当前执行状态见[研究状态](RESEARCH_STATUS.md)。
+更新：2026-12-14（北京时间）。本页汇总已产生的结果，供研究复盘和上游沟通使用；计划中的基准与优化不列为成果。当前执行状态见[研究状态](RESEARCH_STATUS.md)。
+
+## 硬件物理屋顶线实测锚点（TaiShan：双路鲲鹏 920 + 2× Ascend 910B4-1）
+
+- **主机 DDR4 屋顶线（[P0-1 STREAM](2026-12-07-taishan-p0-closing/stream-result.txt)）**：单 NUMA 24 核 `STREAM Triad = 54.7–55.3 GB/s`、纯读 **`66.5–66.7 GB/s`**（4 NUMA 合计 `~266 GB/s`），Decode D2 `gateup / down` 达实测纯读屋顶线的 **`91.0% / 86.5%`**。
+- **PCIe Gen4 ×16 & NPU HBM 屋顶线（[裸金属 PCIe & HBM 基准](2026-12-14-taishan-pcie-bandwidth/REVIEW.md)）**：`lspci` 核实 `16 GT/s ×16`（`MPS=256 B / MRRS=512 B`）；单卡锁页大块 H2D **`25.67 GB/s`**（峰 `26.03`）、D2H **`28.13 GB/s`**、双向 **`48.3–50.1 GB/s`**；双卡并发 H2D **`50.60 GB/s`**（`99.4%` 线性扩展，TP2 半层 `68.2 ms`）、D2H **`54.88 GB/s`**；NPU AI Core 计算侧 L2-Cold HBM 纯读 **`1,440–1,445 GB/s`**（峰 `1,459 GB/s`，AIC W8A8 `512 MiB` 与 AIV `1 GiB` 一致，双卡 `~2.89 TB/s`）、AIV STREAM Triad **`1,141–1,147 GB/s`**、SDMA D2D `655 GB/s`（`1.31 TB/s` 读写）、片上 L2-Hot **`2,154 GB/s`**；据此实锤单卡 Prefill v4 达实测裸 PCIe H2D 屋顶线的 **`95.6%`**。
 
 ## 总览：TaiShan 单机（2× Ascend 910B4-1 64 GiB + 双路鲲鹏 920 128 核）全链路性能演进表
 
