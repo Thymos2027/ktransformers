@@ -1,0 +1,406 @@
+{
+  "remote": "/data/deploy/dsv4-tp2-pf-overlap-20261215-145621",
+  "frozen_sha256": "83584956389bd4d179c2ac78d8f6ff36fba3fb0adc736673c483e19d269de52f",
+  "results": {
+    "1024": {
+      "pf5_base": {
+        "clean_s": [
+          5.8609,
+          5.8744,
+          5.6363
+        ],
+        "median_s": 5.8609,
+        "ranks": [
+          {
+            "rank": 0,
+            "h2d_bytes": 73584869376,
+            "forward_ms": 5442.01823,
+            "ms": {
+              "h2d": 3504.996,
+              "convert": 3296.063,
+              "overlap": 2535.336,
+              "union": 4265.722,
+              "waits": 744.927,
+              "wait_with_dma": 709.171,
+              "wait_own_chunk": 709.037,
+              "wait_first_chunk": 6.142,
+              "d2d": 0.0
+            },
+            "all_main_wait_with_dma_ms": 795.692,
+            "overlap_pct": 72.33,
+            "union_pct": 78.38,
+            "effective_GB_s": 20.99
+          },
+          {
+            "rank": 1,
+            "h2d_bytes": 73584869376,
+            "forward_ms": 5432.58511,
+            "ms": {
+              "h2d": 3943.588,
+              "convert": 3295.482,
+              "overlap": 2689.881,
+              "union": 4549.19,
+              "waits": 947.666,
+              "wait_with_dma": 946.604,
+              "wait_own_chunk": 946.436,
+              "wait_first_chunk": 25.987,
+              "d2d": 0.0
+            },
+            "all_main_wait_with_dma_ms": 1004.103,
+            "overlap_pct": 68.21,
+            "union_pct": 83.74,
+            "effective_GB_s": 18.66
+          }
+        ],
+        "output_ids": [
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ]
+        ],
+        "resident_sha256": [
+          "cb221c6efafe88ad8f5029320af6794533a3c848fd5798f565e70e74ca26f548",
+          "cb221c6efafe88ad8f5029320af6794533a3c848fd5798f565e70e74ca26f548",
+          "cb221c6efafe88ad8f5029320af6794533a3c848fd5798f565e70e74ca26f548",
+          "cb221c6efafe88ad8f5029320af6794533a3c848fd5798f565e70e74ca26f548"
+        ]
+      },
+      "pf5_opt": {
+        "clean_s": [
+          5.4365,
+          5.4976,
+          5.479
+        ],
+        "median_s": 5.479,
+        "ranks": [
+          {
+            "rank": 0,
+            "h2d_bytes": 55188652032,
+            "forward_ms": 5003.65128,
+            "ms": {
+              "h2d": 2775.185,
+              "convert": 2472.611,
+              "overlap": 1955.896,
+              "union": 3291.9,
+              "waits": 212.307,
+              "wait_with_dma": 210.247,
+              "wait_own_chunk": 210.199,
+              "wait_first_chunk": 3.538,
+              "d2d": 52.111
+            },
+            "all_main_wait_with_dma_ms": 561.769,
+            "overlap_pct": 70.48,
+            "union_pct": 65.79,
+            "effective_GB_s": 19.89
+          },
+          {
+            "rank": 1,
+            "h2d_bytes": 55188652032,
+            "forward_ms": 5000.48293,
+            "ms": {
+              "h2d": 3404.772,
+              "convert": 2472.622,
+              "overlap": 2032.245,
+              "union": 3845.148,
+              "waits": 941.638,
+              "wait_with_dma": 940.906,
+              "wait_own_chunk": 940.781,
+              "wait_first_chunk": 28.771,
+              "d2d": 52.171
+            },
+            "all_main_wait_with_dma_ms": 1160.705,
+            "overlap_pct": 59.69,
+            "union_pct": 76.9,
+            "effective_GB_s": 16.21
+          }
+        ],
+        "output_ids": [
+          [
+            2337,
+            344,
+            260,
+            10501,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ]
+        ],
+        "resident_sha256": [
+          "1b3bbff2e4a01db9336f98cbf010cdfca303e93cf9e2076d952c5ea8bd5a09f8",
+          "c37d9941b6e5724b99994ceee5f99f0914fc1f7d49d731f8ddd448c93f10f1c5",
+          "297b93b34ecf5f9e9afbb933566d5148b435f211c4c3b34f3057d2150a73866b",
+          "cd8d80ad6fab694dd7744401257792115d75f4d1c57c1deab3b77d925bcb97c9"
+        ]
+      },
+      "prefix": 3,
+      "reduction_pct": 6.52
+    },
+    "4096": {
+      "pf5_base": {
+        "clean_s": [
+          6.0945,
+          6.0248,
+          6.0028
+        ],
+        "median_s": 6.0248,
+        "ranks": [
+          {
+            "rank": 0,
+            "h2d_bytes": 73584869376,
+            "forward_ms": 5931.14652,
+            "ms": {
+              "h2d": 3522.614,
+              "convert": 3296.036,
+              "overlap": 2641.3,
+              "union": 4177.349,
+              "waits": 637.253,
+              "wait_with_dma": 630.266,
+              "wait_own_chunk": 630.113,
+              "wait_first_chunk": 46.402,
+              "d2d": 0.0
+            },
+            "all_main_wait_with_dma_ms": 669.286,
+            "overlap_pct": 74.98,
+            "union_pct": 70.43,
+            "effective_GB_s": 20.89
+          },
+          {
+            "rank": 1,
+            "h2d_bytes": 73584869376,
+            "forward_ms": 5925.71218,
+            "ms": {
+              "h2d": 3345.545,
+              "convert": 3295.856,
+              "overlap": 2635.657,
+              "union": 4005.744,
+              "waits": 330.289,
+              "wait_with_dma": 329.179,
+              "wait_own_chunk": 329.015,
+              "wait_first_chunk": 4.264,
+              "d2d": 0.0
+            },
+            "all_main_wait_with_dma_ms": 516.077,
+            "overlap_pct": 78.78,
+            "union_pct": 67.6,
+            "effective_GB_s": 21.99
+          }
+        ],
+        "output_ids": [
+          [
+            2337,
+            344,
+            260,
+            10501,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10501,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10501,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10501,
+            11868,
+            8003,
+            362,
+            77020
+          ]
+        ],
+        "resident_sha256": [
+          "3f533d49a16c7cc29e0c51b8037a42b7ba31633be393aeb2e8eea7680061f935",
+          "3f533d49a16c7cc29e0c51b8037a42b7ba31633be393aeb2e8eea7680061f935",
+          "3f533d49a16c7cc29e0c51b8037a42b7ba31633be393aeb2e8eea7680061f935",
+          "3f533d49a16c7cc29e0c51b8037a42b7ba31633be393aeb2e8eea7680061f935"
+        ]
+      },
+      "pf5_opt": {
+        "clean_s": [
+          5.4441,
+          5.4493,
+          5.4598
+        ],
+        "median_s": 5.4493,
+        "ranks": [
+          {
+            "rank": 0,
+            "h2d_bytes": 55188652032,
+            "forward_ms": 5449.89519,
+            "ms": {
+              "h2d": 3495.928,
+              "convert": 2472.602,
+              "overlap": 1942.838,
+              "union": 4025.692,
+              "waits": 321.291,
+              "wait_with_dma": 316.484,
+              "wait_own_chunk": 316.426,
+              "wait_first_chunk": 4.573,
+              "d2d": 52.107
+            },
+            "all_main_wait_with_dma_ms": 961.083,
+            "overlap_pct": 55.57,
+            "union_pct": 73.87,
+            "effective_GB_s": 15.79
+          },
+          {
+            "rank": 1,
+            "h2d_bytes": 55188652032,
+            "forward_ms": 5445.94736,
+            "ms": {
+              "h2d": 3706.15,
+              "convert": 2472.557,
+              "overlap": 1924.517,
+              "union": 4254.19,
+              "waits": 331.641,
+              "wait_with_dma": 331.557,
+              "wait_own_chunk": 331.512,
+              "wait_first_chunk": 5.474,
+              "d2d": 52.16
+            },
+            "all_main_wait_with_dma_ms": 1183.764,
+            "overlap_pct": 51.93,
+            "union_pct": 78.12,
+            "effective_GB_s": 14.89
+          }
+        ],
+        "output_ids": [
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ],
+          [
+            2337,
+            344,
+            260,
+            10659,
+            11868,
+            8003,
+            362,
+            77020
+          ]
+        ],
+        "resident_sha256": [
+          "61350c5aa04e557cb659e968c17ff24f5fc487ae71542a41c087540c6a1f62b0",
+          "ad1bc79377ec0292d3d1be333bc6424bd450c2e35a6c0b76eb96cfea585c7271",
+          "ad1bc79377ec0292d3d1be333bc6424bd450c2e35a6c0b76eb96cfea585c7271",
+          "ad1bc79377ec0292d3d1be333bc6424bd450c2e35a6c0b76eb96cfea585c7271"
+        ]
+      },
+      "prefix": 3,
+      "reduction_pct": 9.55
+    }
+  }
+}
