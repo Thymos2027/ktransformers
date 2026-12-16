@@ -1,0 +1,64 @@
+/usr/local/Ascend/cann-8.5.0/aarch64-linux/data/platform_config
+ba868964a55bb0872b4a22209c5d70c374e166deee3271a3a3a9c53ff94a6fcb  Ascend910B4-1.ini
+AIC_version=AIC-C-220
+CCEC_AIC_version=dav-c220-cube
+ai_core_cnt=20
+cube_core_cnt=20
+vector_core_cnt=40
+l2_size=176160768
+cube_freq=1500
+01f07bbdd0da91541045523a0a447d0d1e68783ca6f3064591975e87b7028380  Ascend910_9362.ini
+AIC_version=AIC-C-220
+CCEC_AIC_version=dav-c220-cube
+ai_core_cnt=20
+cube_core_cnt=20
+vector_core_cnt=40
+l2_size=176160768
+cube_freq=1500
+--- Ascend910B4-1.ini	2026-02-28 14:59:20.505000000 +0800
++++ Ascend910_9362.ini	2026-02-28 14:59:20.656000000 +0800
+@@ -2,8 +2,8 @@
+ #**************************************************************************************
+ #
+ [version]
+-SoC_version=Ascend910B4-1
+-Short_SoC_version=Ascend910B
++SoC_version=Ascend910_9362
++Short_SoC_version=Ascend910_93
+ AIC_version=AIC-C-220
+ CCEC_AIC_version=dav-c220-cube
+ CCEC_AIV_version=dav-c220-vec
+	NPU ID                         : 2
+	Chip Count                     : 1
+
+	Chip ID                        : 0
+	Memory Usage Rate(%)           : 0
+	HBM Usage Rate(%)              : 5
+	Aicore Usage Rate(%)           : 0
+	Aicore Freq(MHZ)               : 1650
+	Aicore curFreq(MHZ)            : 800
+	Aicore Count                   : 20
+	Temperature(C)                 : 46
+	NPU Real-time Power(W)         : 76.6
+
+	Chip Name                      : mcu
+	Temperature(C)                 : 32
+available: 4 nodes (0-3)
+node 0 cpus: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31
+node 0 size: 128678 MB
+node 0 free: 20800 MB
+node 1 cpus: 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63
+node 1 size: 129017 MB
+node 1 free: 26941 MB
+node 2 cpus: 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95
+node 2 size: 128972 MB
+node 2 free: 2201 MB
+node 3 cpus: 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127
+node 3 size: 127986 MB
+node 3 free: 3872 MB
+node distances:
+node   0   1   2   3
+  0:  10  12  20  22
+  1:  12  10  22  24
+  2:  20  22  10  12
+  3:  22  24  12  10
