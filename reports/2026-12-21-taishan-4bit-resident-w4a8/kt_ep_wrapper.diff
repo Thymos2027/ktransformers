@@ -1,0 +1,82 @@
+--- /data/deploy/think-high-eval-20261220-v1/sglang/python/sglang/srt/layers/moe/kt_ep_wrapper.py	2026-12-17 13:34:50.200000000 +0800
++++ /data/deploy/dsv4-4bit-resident-20261220/sglang/python/sglang/srt/layers/moe/kt_ep_wrapper.py	2026-12-20 18:57:57.559000000 +0800
+@@ -19,6 +19,7 @@
+     get_layer_gpu_experts_mask,
+     get_layer_logical_to_gpu_index,
+ )
++from sglang.srt.layers.moe import kt_resident_4bit as _kt4
+ from sglang.srt.layers.quantization.base_config import FusedMoEMethodBase
+ from sglang.srt.runtime_context import get_parallel
+ from sglang.srt.utils import get_compiler_backend
+@@ -432,14 +433,24 @@
+ 
+         # 1. Create weights for GPU experts using the wrapped method
+         # GPU experts: 0 to num_gpu_experts-1
+-        self.gpu_method.create_weights(
+-            layer=layer,
+-            num_experts=self.num_gpu_experts,
+-            hidden_size=hidden_size,
+-            intermediate_size_per_partition=intermediate_size_per_partition,
+-            params_dtype=params_dtype,
+-            **extra_weight_attrs,
+-        )
++        if _kt4.is_resident_4bit_enabled() and self.num_gpu_experts > 0:
++            _kt4.create_weights_4bit(
++                self,
++                layer=layer,
++                num_gpu_experts=self.num_gpu_experts,
++                hidden_size=hidden_size,
++                intermediate_size_per_partition=intermediate_size_per_partition,
++                extra_weight_attrs=extra_weight_attrs,
++            )
++        else:
++            self.gpu_method.create_weights(
++                layer=layer,
++                num_experts=self.num_gpu_experts,
++                hidden_size=hidden_size,
++                intermediate_size_per_partition=intermediate_size_per_partition,
++                params_dtype=params_dtype,
++                **extra_weight_attrs,
++            )
+ 
+         # 2. Pin the placement tables to this layer's expert count.  An
+         # expert-parallel shard makes the layer's local expert count differ from
+@@ -521,7 +532,9 @@
+             layer: The MoE layer module
+         """
+         # 1. Process GPU weights
+-        if hasattr(self.gpu_method, "process_weights_after_loading"):
++        if _kt4.is_resident_4bit_enabled() and self.num_gpu_experts > 0:
++            _kt4.process_weights_after_loading_4bit(self, layer)
++        elif hasattr(self.gpu_method, "process_weights_after_loading"):
+             self.gpu_method.process_weights_after_loading(layer)
+ 
+         # 2. Move the placement tables to the accelerator once, at this
+@@ -601,6 +614,9 @@
+             # Both must describe the resident NPU expert set.
+             moe_runner_config.num_experts = self.num_gpu_experts
+             moe_runner_config.num_local_experts = self.num_gpu_experts
++        # Swap to NPUW4A8Int8MoEMethod before AscendMoeRunner inspects layer.scheme kernels
++        if _kt4.is_resident_4bit_enabled() and self.num_gpu_experts > 0:
++            _kt4.prepare_moe_runner_4bit(self, layer)
+         # Delegate to GPU method to create its runner
+         self.gpu_method.create_moe_runner(layer, moe_runner_config)
+ 
+@@ -848,6 +864,8 @@
+         # merges it in a post-combine hook.  Here only the resident NPU experts
+         # run on already-expanded dispatcher output.
+         if dispatch_output.format.is_ascend_tp():
++            if _kt4.get_resident_4bit_mode() == "mxfp4" and self.num_gpu_experts > 0:
++                return _kt4.apply_mxfp4_resident(self, layer, dispatch_output)
+             return self.gpu_method.apply(layer, dispatch_output)
+ 
+         x = dispatch_output.hidden_states
+@@ -904,6 +922,8 @@
+         Returns -1 when the expert is offloaded to the CPU and must not be
+         loaded into the accelerator weight tensors at all.
+         """
++        if _kt4.is_resident_4bit_enabled():
++            return -1
+         if self.logical_to_gpu_index is None:
+             if logical_expert_id < self.num_gpu_experts:
+                 return logical_expert_id

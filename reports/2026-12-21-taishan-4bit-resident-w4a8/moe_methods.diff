@@ -1,0 +1,14 @@
+--- /data/deploy/think-high-eval-20261220-v1/sglang/python/sglang/srt/hardware_backend/npu/quantization/moe_methods.py	2026-08-26 14:37:42.000000000 +0800
++++ /data/deploy/dsv4-4bit-resident-20261220/sglang/python/sglang/srt/hardware_backend/npu/quantization/moe_methods.py	2026-12-20 20:21:00.194000000 +0800
+@@ -512,8 +512,9 @@
+ 
+         # Per‑group: multiply channel and group scales, then pack into uint64
+         per_group_scale = per_group_scale.transpose(1, 2).contiguous()
+-        group_num, k, n = weight.shape
+-        n = n * 2  # packed weight halves the column dimension
++        # Note: _process_scale runs before weight.transpose(1, 2), so weight is still [E, N//2, K].
++        group_num, n_half, k = weight.shape
++        n = n_half * 2  # packed weight halves the output-channel dimension
+         per_group_scale = per_group_scale.reshape(group_num, -1, n)
+         group_num, quantgroup_num, n = per_group_scale.shape
+ 
