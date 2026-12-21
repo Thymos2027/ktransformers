@@ -1,7 +1,7 @@
 # Project 1 技术面试原始资料全书（Interview Sourcebook）
 
 > **项目主题**：DeepSeek-V4-Flash 在国产异构平台（双路鲲鹏 920 ARM64 + 双卡昇腾 Ascend 910B4-1）上的 KTransformers + SGLang 全栈推理系统源码级性能优化与架构验证  
-> **资料核查基准日**：2026-12-11（覆盖 2026-11-04 至 2026-12-10 全部归档实机实验、源码快照、原始 JSON 数据与截至 2026-12-11 的 GitHub 上游 PR 实况；在 2026-12-06 二次源码/算术审计基础上，完整补齐 12-07～12-10 的 P0 收官补洞［含独立 `STREAM` 带宽锚定］、Prefill 拐点扫描、12-09 算子饼图三连发、12-10 Priority 1–3 全栈终版与 Prefill v5，以及高频深度架构追问专题）  
+> **资料核查基准日**：2026-12-21（覆盖 2026-11-04 至 2026-12-21 全部归档实机实验、源码快照、原始 JSON 数据与 GitHub 上游 PR 实况；完整覆盖早期单卡/双卡与 P0 补洞、12-09/12-10 全栈与 Prefill v5、12-14 裸金属 PCIe/HBM 屋顶线、12-16/12-17 Ascend C 三连刀与双卡四并行 `TP2/EP2/DP2/PP2` 148 波次全矩阵、12-20 Think High 64K 零掉点官方精度终评，以及 12-20～12-21 **W4A8-SSZ 4-bit 常驻专家 + 磁盘缓存 + Prefill v6 + 自适应 MTP2 + Ascend C 三连刀**全栈极限加速）
 > **文档性质**：纯资料整理与证据核查底稿（零新增实验运行）。本文档专为后续交给 ChatGPT 开展**基础知识教学、源码逐行解读与连续五层技术面试深挖**而编写，所有数字、代码、Commit、PR 与结论边界均可回溯至本地仓库与实机归档。
 
 ---
@@ -28,6 +28,9 @@
    - 原生 MTP 跨模式（`off` vs `mtp1/2/3`）贪心解码存在分叉（`1024@36`、`4096@9`），6 阶段固定历史 top-5 logprob 逐位一致且分叉均落在近距 top-3 候选，但**跨模式贪心分叉根因保留为待定，不宣称跨模式逐位等价**。
    - 108 题公开集质量门禁是确定性分层抽样子集（GSM8K-48 + GPQA-40 + LongBench-20），用于排除系统性精度退化，不等同于全量榜单评测。
    - 2026-11-25 DP0 792 输入 `17 tok/s` 记录的正文仅为 4 字符 `This`，已更正为**输出完整性异常**，严禁当作正常回答加速成绩引用。
+7. **严禁混淆 W8A8 与 W4A8-SSZ 的精度验证范围，以及本地新增补丁的上游状态**：
+   - 2026-12-20 **Think High 64K 零掉点终评**（GPQA-Diamond `87.37%`、HMMT 闭合 `96.43%`）属于 **W8A8 (`K=64`) + CPU MXFP4**；2026-12-21 **W4A8-SSZ (`K=160 / K=144`)** 已完成 231 题 **Non-Think（`max_tokens=2048`）**同口径官方终评（McNemar `p >= 0.59`），**Think High 长 CoT 精度正在独立补跑验证，此前严禁将 Non-Think 精度外推为长 CoT 无损**。
+   - 12-17 `PP2` 两处上游 NPU 修复（`dsv4_memory_pool.py` / `scheduler_pp_mixin.py`）、Ascend C 三连刀（`HcPre AIV` / `RoPE` / `20-AIC Cube GEMV`）、W4A8-SSZ（`kt_resident_4bit.py` + `moe_methods.py._process_scale` 修复）及 **Prefill v6（W4A8 Split-Path）**均仅在 `taishan` 隔离目录实机验收，尚未向上游提交 PR。
 
 ---
 
@@ -36,7 +39,7 @@
 | 维度 | 核实参数与细节 |
 | :--- | :--- |
 | **服务器与 CPU** | Huawei TaiShan 200 (2280)；双路鲲鹏 920 7260（`aarch64`，ARMv8.2-A + `fp16` + `dotprod`，**无 SVE / BF16 / I8MM，无原生 MXFP4 指令**）；**128 物理核**（单核单线程，CPU `0–127`）= **4 NUMA × 32 核**（Socket 0 = Node 0, 1；Socket 1 = Node 2, 3）；L3 Cache **32 MiB / NUMA**（共 128 MiB）；DDR4 单 NUMA **理论峰值 93.86 GB/s**（4 通道 × 2933 MT/s × 8 B），**2026-12-07 P0-1 同机独立 `STREAM` + 纯读实测（24 核/NUMA，对齐 `kt-cpuinfer=96`）**：`STREAM Triad = 54.71–55.27 GB/s`、**纯读 `Read-Only = 66.49–66.73 GB/s`（均值 `65.27–65.91 GB/s`）**（32 核仅升 `+8.0%` 至 `71.80 GB/s`，NUMA 2 `>=` NUMA 0 对称）。据此精确锚定 D2 冷态 `m=4` 有效权重读取带宽 **`60.5 GB/s`（`gateup`，占 24 核纯读屋顶线 `91.0%` / 均值 `92.7%` / 理论峰值 `64.5%`）** 与 **`57.5 GB/s`（`down`，占纯读屋顶线 `86.5%` / 均值 `88.1%` / 理论峰值 `61.3%`）**；物理内存 **512 GB**（OS 可见 ~502 GiB，Swap 8 GiB）。 |
-| **加速卡与拓扑** | **2 × Ascend 910B4-1**（`dav-c220` 分离式 AIC/AIV 架构，单卡 **64 GiB / 65,536 MiB HBM**，HBM 带宽约 **`~1.2 TB/s`**，片上 L2 Cache 百兆级，**20 物理 AIC + 40 物理 AIV 核**，单 AIV 核 Unified Buffer **192 KB**；AIV UB 与 AIC L1/L0B 无片上直连，跨核交换必须经 GM［L2/HBM］；**无原生 FP4/MXFP4 或 FP8 矩阵算力**）。物理 **NPU 2**（`/dev/davinci2`, PCIe `0000:01:00.0`）挂 **Socket 0 / NUMA 0**；物理 **NPU 5**（`/dev/davinci5`, PCIe `0000:81:00.0`）挂 **Socket 1 / NUMA 2**；两卡跨 Socket `SYS` PCIe 互联。单卡 PCIe Gen4 实测 H2D 物理屋顶线 **25.60 GB/s**（单层 3.423 GB 下限 **133.68 ms**，43 层下限 **5.75 s**）。 |
+| **加速卡与拓扑** | **2 × Ascend 910B4-1**（`dav-c220` 分离式 AIC/AIV 架构，单卡 **64 GiB / 65,536 MiB HBM**，**12-14/12-16 实测 HBM2e 读屋顶线 `1,376–1,386 GB/s`**、裸 ACL HBM D2D `652–658 GB/s`［等效 `~1.31 TB/s` 读写］，片上 L2 Cache 百兆级，**20 物理 AIC + 40 物理 AIV 核**，单 AIV 核 Unified Buffer **192 KB**；AIV UB 与 AIC L1/L0B 无片上直连，跨核交换必须经 GM［L2/HBM］；**无原生 FP4/MXFP4 或 FP8 矩阵算力**）。物理 **NPU 2**（`/dev/davinci2`, PCIe `0000:01:00.0`）挂 **Socket 0 / NUMA 0**；物理 **NPU 5**（`/dev/davinci5`, PCIe `0000:81:00.0`）挂 **Socket 1 / NUMA 2**；两卡跨 Socket `SYS` PCIe 互联。**12-14 裸 `acl.rt.memcpy_async` 实测**：单卡 PCIe Gen4 ×16 锁页 H2D 中位 **`25.67 GB/s`**（单层 `3.423 GB` 下限 **`133.35 ms`**，D2H **`28.13 GB/s`**）；双卡并发聚合 H2D **`50.21–50.60 GB/s`（`99.4%` 线性扩展）**、D2H **`54.88 GB/s`**。 |
 | **系统与容器栈** | 宿主机 Ubuntu 24.04.4 `aarch64`，Ascend Driver `25.5.1`，宿主机 CANN `8.5.0`；容器内 **CANN 9.0.0**，Python `3.11.15`，`torch 2.10.0+cpu`，`torch_npu 2.10.0`，`transformers 5.12.1`。基础镜像 `quay.io/ascend/sglang@sha256:5ed0acf5...`；11-25 起全部实测固化镜像 `sha256:f03917b88b3696659b70e2e11c3190978af4732d87be05fc624245b9bb6f6b3e`。 |
 | **基线代码提交** | KTransformers 基线 `c9873312643b615a717832946fba0346e69ab035`（`kt_kernel_ext` 基线 SHA-256 `9b21e209...f8c8`）；部署侧 SGLang 基线 `Pan-Boyi/sglang` 分支 `dsv4-cann9-no-patch` 提交 `ff46d660d16cbf11ef393c80cc6b3ab7f6259780`。 |
 | **模型架构（DeepSeek-V4-Flash）** | **43 个 MoE 层**（`layer_idx = 0..42`），每层 **`E = 256`** 路由专家，每 token 激活 **`top_k = 6`**；`H = 4096`（`hidden_size`），`I = 2048`（`moe_intermediate_size`）；`w13`（gate+up）`[E, 4096, 4096]`，`w2`（down）`[E, 4096, 2048]`；另有 1 层原生 **`mtp.0`** 投机草稿层（含 256 个 W8A8 专家，1,572 个键）。混合 KV 架构含 `full`、`swa`、`c4` 及按 128 槽分页的压缩池 **`c128`**。 |
@@ -59,6 +62,9 @@
 | **双卡 P0 收官补洞（STREAM / 2A / 3C / 3A 单实例）**<br>`p0-*-20261210` & `prefill-crossover-20261209` (12-07~10) | `{"1":[2],"2":[2],"3":[0],"4":[0]}`；`dyn_protect`；Prefill 拐点 $M^*\approx 613$ | `5.69–6.25 s`（`B=4/8` 20ms 攒批 `5.84 / 6.28–6.51 s`） | **`28.57 / 27.81 tok/s`**（`s400 28.27 / 28.15`） | 单实例实测 **`B=2 41.50` / `B=3 43.29` / `B=4 51.68`**（`B=3` 热态 `S=1/2` 另测 `47.9/48.1`） | 4/4 全绿，`graphF=0`，`B=1` 100% Bit-Exact；实锤 `STREAM` 纯读 `66.5–66.7 GB/s` 与 3C `~11–12%` 缓存驱逐因果 |
 | **双卡 12-09 算子饼图三连发（Decode 引擎跃升）**<br>`shared-overlap` + `neon-sb-e2e` + `dsv4-fastmeta` (12-09) | `KT_OVERLAP_SHARED_EXPERTS=1` + `KT_MOE_SMALL_BATCH_NEON=1` (`qlen=2..16`) + `KT_DSV4_FAST_GRAPH_META=1` | `~5.5–6.2 s`（沿用 Prefill v4） | **`33.66 / 33.17 tok/s`**（`s400` **`33.72 / 33.94`**，TPOT **`29.71 / 30.15 ms`**） | `B=2 r1` **`50.88 agg_dec`** (`37.18 ms`)；`B=4`（仅叠加 NEON SB）**`64.62 agg_dec`** (`54.78 ms`) | 全部 100% Bit-Exact、0 额外 HBM、`graphF=0`；`B=1` TPOT 首次破 30 ms，MTP2 正收益边界由 `B=2` 拓宽至 `B=4` |
 | **双卡全栈终版 + Prefill v5（Priority 1–3）**<br>`unified-v1` + `moe-ar-overlap` + `prefill-v5` (12-10) | 全栈合体 + 原生 `dyn_guard` + `30ms` 攒批 + `thresh=640` + `{"1..4":[2],"8":[0]}` + **Prefill v5** (`Skip-K64` + 裸 ACL D2D + `Ring4`) | **`4.60 s`**（`1K 4.39 s / r1 4.15 s`；`M=512` CPU **`2.82 s`**；`7K 5.18 s`） | **`32.87 / 32.69 tok/s`**（`4K s400 33.46`，`unified-v1`） | `B=2 50.94` / `B=3 63.76` / **`B=4 71.45–73.20`** (`e2e 60.43`) / **`B=8 77.08–79.09`** (`e2e 66.26–66.50`, TTFT **`5.07 s`**) | `unified-v1` 与 `prefill-v5` 为独立验证轮次；Decode 栈 100% Bit-Exact、`graphF=0`；MoE AR 重叠负 ROI 结案保持 `0`；Prefill v5 存在 1 ULP 近距分叉（不宣称跨模式逐位一致） |
+| **单卡/双卡 Ascend C 三连刀 + 四并行 148 波次矩阵**<br>`tp1-full-stack-ab` / `tp2-k32-mtp2` / `dual-4way-matrix` (12-17) | `HcPre AIV` + `RoPE Cache & Fused QNorm/RoPE` + `20-AIC Cube GEMV`；无 MTP `TP2/EP2/DP2/PP2` 同代全矩阵 | 无 MTP `TP2` `4K 5.29 s` / `16K 11.64 s`；`PP2 16K 11.83 s` | 单卡 `TP1`: `26.16→27.70` (+5.9%)；`TP2` 无 MTP `26.51` | 无 MTP `TP2`: `B=2 42.8` / `B=4 63.3` / `B=8 85.0–92.5` (`e2e 76.18`, 峰值 HBM `56.5 GiB`) | `TP2` 包揽 94.4% 聚合解码与 100% 长输出 E2E；`PP2` 证实双 Socket 异构气泡致 Decode 慢 `-31%~-39%` |
+| **双卡 W4A8-SSZ 常驻专家（无 MTP，官方精度终评）**<br>`dsv4-4bit-resident-20261220` (12-20~21) | `TP2 / K=160 (pc_ssz)` & `K=144 (g128_ssz)` + 无偏频率排布（命中率 **`87.87%`** / `K=176 91.11%`）+ 流式预填（**关闭 MTP**） | `in384_b1 1.63 s` / `in1024_b4 9.85 s` *(target_bs=1)* | `28.25 tok/s` (`35.4 ms`) | `B=4 93.27–97.14` / **`B=8 153.34–160.83`** (`K=176 163.09`)；真实评测 GPQA `100.49` (`2.06×`) / HMMT `130.13` (`2.34×`) | **231 题 Non-Think 官方终评无显著掉点**（`pc_ssz` GPQA `72.22% p=0.864` / `g128_ssz` **`75.25% p=0.597`** vs W8A8 `73.23%`）；峰值 HBM `61.9 GiB` |
+| **双卡 W4A8-SSZ 终极全栈（磁盘缓存 + Prefill v6 + MTP2 + Ascend C 三刀）**<br>`dsv4-w4a8-speed-20261221` Arm 4 (12-21) | `K=160 pc_ssz` 磁盘缓存（`86/86`, `82 GiB`）+ **Prefill v6**（仅搬 96 冷专家，省 `2.01 GB/卡`）+ **`adaptive_b4_s2`** + **Ascend C 三连刀** | **`4K 2.93 s`**（`1K 2.63 s`，`B=4 2.64–2.75 s`，`B=8 2.59–5.60 s`） | **`45.79 tok/s`** (`1K`, `21.84 ms`) / **`39.58 tok/s`** (`4K→512`, `25.27 ms`) | **`B=2 83.6–86.1`** (`e2e 44.8–45.8`) / **`B=4 138.0–144.0`** (`e2e 77.3–81.9`, TPOT `28 ms`) / **`B=8 151.7–159.6`** (**`e2e 107.4–114.3` 破百**) | 单层 Prefill v6 门禁 `all_cold cos=0.999996 / realistic 0.990249`；全档 `graphF=0`；峰值 HBM `63.3 GiB`，温度 `53/50°C`；合成压测验收（长 CoT 精度独立补跑） |
 
 ---
 
@@ -1713,6 +1719,105 @@ return hidden_states + cpu_output
   - `B=8` TTFT：**`6.639 → 5.075 s`**（**−23.56%，1.31×**），`B=8 e2e` 刷新至 **`66.26 tok/s`（`r1 66.50`）**；
   - 43 层 `convert_exec_sum_ms` 从 `3,667–3,750 ms` 压至 **`2,604–2,868 ms`**，`wall_l0_to_l42_ms` 压至 **`3,993 / 4,424 / 5,003 ms`**。
 - **数值一致性边界**：因初始常驻专家保留更高精度的原始 W8A8 权重（未降采样为 MXFP4）且 `[0..191 miss, 192..255 resident]` 槽序微调 `npu_moe_finalize_routing` 的 BF16 累加次序（1 ULP 级），不宣称跨模式逐位 Bit-Exact（前 9–28 token 一致且分叉落在既有近距 top-3 候选）。
+
+---
+
+## 第 14 章：2026-12-14～12-17 裸金属屋顶线标定与单卡/双卡 Ascend C 三连刀
+
+### 14.1 裸金属 PCIe Gen4 ×16 / HBM D2D / AI Core 屋顶线与复核实验（12-14 ~ 12-15）
+- **PCIe 与 HBM 实测屋顶线**（`reports/2026-12-14-taishan-pcie-bandwidth/REVIEW.md`）：
+  - 单卡裸 `acl.rt.memcpy_async`（`3,423 MB` 整层 MXFP4）：锁页 H2D 中位 **`25.67 GB/s`**（峰值 `26.03 GB/s`，单层物理下限 **`133.35 ms`**，证实单卡 Prefill v4 `139.53 ms` 达实测屋顶线 **`95.6%`**）；D2H **`28.13 GB/s`**（比 H2D 高 `+9.6%`，因 D2H 为 Posted Write、H2D 为受 `MaxReadReq=512B` 约束的 Non-Posted Read）；
+  - 双卡并发（`1.71 GB × 2` TP2 半层）：聚合 H2D **`50.21 GB/s`**（`99.4%` 线性扩展，每卡 `68.17 ms/层`），聚合 D2H **`53.45–54.88 GB/s`**；锁页内存跨 Socket 几乎零损失（`<1%–3%`），而非锁页跨 NUMA 暴跌 `50%–70%`；
+  - 裸 ACL HBM D2D **`652–658 GB/s`**（等效读写 `~1.31 TB/s`）；NPU AI Core（AIV 纯读 + `LM Head` BF16）实测持续 HBM 读屋顶线 **`1,376–1,386 GB/s`**。
+- **12-15 双专项复核**：
+  - `2026-12-15-taishan-prefill-overlap`：在独立预热、关分层计时口径下采集双 rank Level1 设备时间线，复核 Prefill v5 在 `1K / 4K` 缩短 `6.52% / 9.55%`（`5.86→5.48 s`、`6.02→5.45 s`），确认 H2D 字节从 `73.59 → 55.19 GB/rank`、转换核忙时降 `~823 ms`，并如实披露跨日幅度差异与第 4 token 分叉边界；
+  - `2026-12-15-taishan-tutorial-numa`：官方教程负载 `801 / 3944 → 1000` 单池 32 核（绑 `0–31`）vs 4 池 96 核（`0–127`）实测 **`2.42 vs 18.94 tok/s`** 与 **`2.33 vs 18.01 tok/s`**，实锤单池占满全部绑定核时的调度争用退化。
+
+### 14.2 单卡 TP1 算子饼图与 Ascend C 三连刀（Commits `faf246fc`, `7ea50e9f`, `d528c382`, `de8af23d`）
+- **12-16 纯净单卡 TP1 Decode 饼图**（`reports/2026-12-16-taishan-tp1-decode-pie/REVIEW.md`，99.7% 闭合，`clean_dev_ms = 34.97 ms`）：
+  - 剥离 HCCL 与 MTP 后，Attention 占 **`16.56 ms (45.6%)`**、MoE 并行段 `13.53 ms (37.2%)`、`mHC` `3.25 ms (8.9%)`；精准捕获三大可手写算子目标：① `HcPre`（86 次 `MIX_AIC`，`2.68 ms`，`cm2=0.08` 90% 耗在跨核同步）；② RoPE 重复查表 `338` 次 `GatherV3` + `235` 次 `Cast` + `blk=1/40` 的 `InplacePartialRotaryMul`；③ `QuantBatchMatmulV3` 在 `wo`/`q_idx_8k` 仅派 **`16/20`** AIC 核且 `aic_scalar=0.64–0.87`。
+- **12-17 Ascend C 三连刀落地与硬件微架构发现**：
+  1. **Cut #1（纯 AIV `hc_pre_aiv`）**：32 AIV 块 + 2 轮 Newton-Raphson 修正 12-bit 硬件 `Rsqrt`（误差压至 `5.96e-8`）+ 并行标量 Sinkhorn（淘汰慢 2.3× 的向量 `Div`），独立门禁 `3.10×`（`31.0 → 10.05 μs`），实网 `2.62 → 1.84 ms`。
+  2. **Cut #2（RoPE 去重 + 纯 AIV `FusedQNormPartialRope`）**：Cut #2A 每前向只查 1 次 RoPE 表（0-ULP 精确、`-581` 核）；Cut #2B 支持 TP1 `H=64` 与 TP2 `H=32`，独立 `3.42×`（实网 `0.95 → 0.37 ms`）。
+  3. **Cut #3（20-AIC 静态 Tiling Cube `Mmad` W8A8 `FRACTAL_NZ` GEMV）**：先证 40-AIV INT8 GEMV 撞 `PIPE_V` 墙（`896 GB/s`），随后手写纯 20-AIC Cube `Mmad`（`LoadDataWithTranspose` + `Fixpipe`）在独立门禁达到 **`1,333.7 GB/s`（96.2% Roofline！）**，并实证 `MIX_AIC_1_2` FFTS+ 存在 **`~8 μs` 硬件调度下限**（因此 3 阶段纯核 `3ST V2` 比单发射 `MIX V6` 快 `~3.1 μs/call`）。
+- **端到端叠加收益与 I-Cache 诊断**：
+  - 单卡 TP1（`1K/4K→400` & `1K/4K→1000`）：TPOT 从 `38.23 / 39.31 ms` 降至 **`36.10 / 37.11 ms`**（`26.16→27.70` / `25.44→26.95 tok/s`，**`+5.9%` / `+5.0%`**，核数 `3,381 → 2,520/2,903`）；
+  - 双卡 `TP2/K=32 + MTP2`（`1K/4K→1000`）：按 `accept_len` 归一化单步真实耗时稳定降低 **`−1.48 ~ −2.32 ms/step`（`−2.0% ~ −3.1%`）**；同时 PMU 实锤独立 `.so` 在 43 层混跑中遭遇 `6.4%–9.9%` AIV I-cache miss（解释独立门禁与实网差异）。
+
+---
+
+## 第 15 章：2026-12-17 双卡四并行（`TP2 / EP2 / DP2 / PP2`）148 波次同代全矩阵
+
+> 对应提交 `606e30b1`，报告 `reports/2026-12-17-taishan-dual-card-4way-matrix/REVIEW.md`。在统一 Unified Full-Stack + Prefill v5（全程关闭 MTP 剥离接收率混杂）下完成 `4 × 37 = 148` 正式波次（`graphF=0`、983 次遥测最高 `69°C/66°C`）。
+
+### 15.1 打通昇腾 NPU + KTransformers `PP2` 的 6 项修复（本地隔离实机验证，未提上游 PR）
+1. **KT 阶段层边界感知**：用 `_stage_first_layer() / _stage_last_layer()` 替代硬编码 `0 / num_layers-1`，限制 NUMA 预取在 `nxt in _REGISTRY`；
+2. **KT 双 Socket 硬隔离与防死锁**：`pp_size > 1` 强制 `layer_max_deferred = 0`，`PP0` 绑 `NUMA 0,1 (48t)`、`PP1` 绑 `NUMA 2,3 (48t)`；
+3. **上游 NPU Bug #1（`dsv4_memory_pool.py`）**：`swa_kv_pool.kv_buffer` 按单阶段层数分配却用全局 `layer_id` 索引导致 `PP1` 越界崩溃，修复为 `_swa_local_layer_id(layer_id)`；
+4. **上游 NPU Bug #2（`scheduler_pp_mixin.py`）**：双向微批时 NPU 两 stage 同序 `isend` 触发 HCCL P2P 180s 环形死锁，纳入奇偶交错 `send/recv` 排序解决；
+5. **同步修复 `EP2` `SKIP_RESIDENT` 偏移 Bug**（`moe_tp_rank = tp_rank if tp_size > 1 else 0`），并实测消融确认 `PP2` 最优微批策略为 `default4`（`B=1/2/4` 单微批合批省一半流式搬运，`B=8` `4+4` 双微批满流水）。
+
+### 15.2 推翻纯卡直觉的异构规律与四并行选型图谱
+- **为什么异构卸载下 `PP2` Decode 明显慢于 `TP2`（`-31% ~ -39%`），而 `16K` TTFT 却能追平（`+1.6%`）？**
+  - **Decode**：单微批（`B=1/2/4`）在双 Socket 硬隔离的 `PP0/PP1` 间串行流转时，**任意时刻只有 1 颗 CPU Socket（48 核、一半 DDR4 通道）在干活**；即便 `B=8` 用 `4+4` 填满两级流水线（`agg_dec 59.40`），仍因专家批大小减半（`bs=4` vs `bs=8` 权重复用减半）落后于 **`TP2`（`82.77 tok/s`，快 `+39.3%`）**。
+  - **TTFT**：单块流式（`1K/4K`）时 `PP2` 两条 PCIe 串行接力（慢 `+31%`）；但进入 **`16K`（`Chunk 0 + Chunk 1`）** 多块预填后，`PP1` 跑 `Chunk 0` 后 22 层与 `PP0` 跑 `Chunk 1` 前 21 层实现双 PCIe 真并行，**`PP2 16K TTFT = 11.831 s` 追平 `TP2` (`11.643 s`, 仅差 `+1.6%`)**！
+- **分场景选型决策**：
+  - **通用与中长输出首选 `TP2`**：统治 **94.4%（34/36）** 聚合解码与 **100%（12/12）** `Out=512` 端到端吞吐（最高 `92.48 agg_dec / 76.18 e2e`），且峰值 HBM 最低（`56.5 GiB`，每卡留 `~8.8 GiB`）；
+  - **短流式 TTFT 敏感备选 `EP2`**：拿 `20/36` TTFT 第一与 `11/36` 短输出 E2E 第一，Decode 因 `weight=0` 占位读宽慢 `3%–8%`；
+  - **故障隔离备选 `DP2`**：零跨卡通信，但单卡受限于 `K=28`（峰值 HBM `61.3 GiB`），`16K TTFT 16.04 s`；
+  - **`PP2` 仅适于极低跨节点互联带宽或 `>=16K` 多块流水边界**；跨拓扑 `16K→128` 实测 `TP2 / EP2 / DP2` 128 个输出 token **逐位 100% 一致**。
+
+---
+
+## 第 16 章：2026-12-20 官方高敏榜单（Think High 64K）零掉点终评
+
+> 报告 `reports/2026-12-20-taishan-think-high-eval/REVIEW.md`。在 `TP2 / K64 / kt-cpuinfer=96`（昇腾 W8A8 + CPU 原生无损 MXFP4，关闭 MTP）下严格按官方采样（`temperature=1.0, top_p=1.0`，同 seed）评测全量 **GPQA-Diamond（198 题）** 与 **HMMT Feb 2026（33 题）**，并对初轮全部 37 道截断题放宽至 **64K（`max_new_tokens=65536`）**同配置补跑（7,226 次遥测最高 `61°C/56°C`，64K 补跑峰值 HBM `62,582 MiB`）。
+
+| 评测集 | 模式与预算 | 官方原版 (FP4+FP8) | 昇腾 W8A8 整体得分 | 未截断闭合得分 | 截断数 / 尾段复读 | 结论 |
+| :--- | :--- | ---: | ---: | ---: | :---: | :--- |
+| **GPQA-Diamond (198 题)** | Non-Think (`2K`) | `71.2%` | **`73.23%`** (`145/198`) | `73.60%` (`145/197`) | `1` / — | 吻合昇腾教程均值 |
+| **GPQA-Diamond (198 题)** | **Think High 64K 合并终评** | **`87.4%`** | **`87.37%` (`173/198`)** | **`88.27%` (`173/196`)** | `2` / **`0/2`** | **差 `-0.03 pp`，精确持平（最长闭合 54,263 tok）** |
+| **HMMT 2026 Feb (33 题)** | **Think High 64K 合并终评** | `91.9%` | `81.82%` (`27/33`)* | **`96.43%` (`27/28`)* ** | `5` / **`0/5`** | 严格 `\boxed{}` `26/28=92.86%`；最长闭合 59,238 tok，零复读崩坏 |
+
+- **黄金精度锚点确立**：在最高信噪比的研究生科学推理榜单 GPQA-Diamond（198 题全量）上，昇腾 W8A8 + CPU MXFP4 在 Think High 64K 下精确持平官方原版 FP4+FP8（`87.37% vs 87.4%`），并在 59K–65K 超长思考链上零复读、零崩坏，未观测到昇腾 W8A8 量化导致精度下降。
+
+---
+
+## 第 17 章：2026-12-20～12-21 4-bit 常驻专家（W4A8-SSZ）与全栈极限加速
+
+> 覆盖两份完整实机报告：`reports/2026-12-21-taishan-4bit-resident-w4a8/REVIEW.md`（方案决胜 + 231 题官方精度终评）与 `reports/2026-12-21-taishan-w4a8-speed/REVIEW.md`（磁盘缓存 + Prefill v6 + 自适应 MTP2 + Ascend C 三连刀终极全栈）。
+
+### 17.1 物理边界与 Scheme 1 vs Scheme 2 决胜
+- **为什么必须 CPU-NPU 混合卸载**：核验原生 `155.42 GiB` safetensors header 证实 DeepSeek-V4-Flash（~285B，含 3 层 MTP ~305B）的 256 个路由专家原生即存为 MXFP4，全量 4-bit 权重即需 **`138–142 GiB`**（不含 MTP），物理上无法全装进双卡 `128 GiB` HBM。正确方向是在 128 GiB HBM 内用 4-bit 常驻把 NPU 命中率推到极限。
+- **Scheme 2（原生 MXFP4 常驻 + 手写 AscendC 增量反量化 `libmxfp4active.so`）淘汰**：单层几乎无损（`e2e cos = 0.99957`），通过 ACLGraph 动态激活集验证，但 43 层 AIV LUT 反量化耗 `41.4–315.0 ms`，TP2 端到端 `b1` 仅 `10.72 tok/s` / `b8` `38.1–48.6 tok/s`，证实 **910B4 Decode 必须走硬件 Cube W4A8 通路**。
+- **Scheme 1（硬件 W4A8 INT4 `npu_grouped_matmul` + 非旋转 2-stage 解析 SSZ + 无偏热点排布）完胜**：
+  - **为什么不用 ModelSlim QuaRot**：残差流旋转需同步旋转全部 256 专家（含 CPU MXFP4 冷专家）与 Attention/Shared，与混合卸载冲突；逐专家独立 **2-stage 解析 SSZ**（Stage 1 细网格 MSE 初搜 + Stage 2 交替最小二乘闭式解 $s_{\text{LS}} = \sum W_k q_k / \sum q_k^2$ 迭代 5–6 轮）零耦合 CPU 冷专家，单层 `cos` 从 `pc_mse` `0.97896` 跳升至 **`0.98825`（`pc_ssz`）**与 **`0.99109`（`g128_ssz`）**；
+  - **修复上游 SGLang Bug**（`moe_methods.py:515`）：`NPUW4A8Int8MoEMethod._process_scale` 在 `transpose(1,2)` 前误解包为 `(group_num, k, n)`，修正为 `(group_num, n_half, k)`；
+  - **容量→命中率相变（三级混合精度）**：Attention/Shared/Prefill 保留 W8A8、NPU 常驻热点路由专家用 W4A8-SSZ、CPU 冷专家保留 MXFP4。常驻专家从 `K=64` 推至 **`K=160`（极限 `176`）**，基于 144 条无偏隔离语料采得的 `dsv4_routing_freq.pt`，NPU 命中率从 `24.74%`（W8A8 prefix）/ `56.47%`（W8A8 freq）跃升至 **`87.87%`（`K=160`）/ `91.11%`（`K=176`）**，CPU 卸载量压降 **`6.2×–8.5×`**！（同步离线仿真验证非均匀按层 $K_l$ 仅 `+0.32 pp`，已科学剪枝。）
+
+### 17.2 231 题官方 Non-Think 精度与真实吞吐终评（关闭 MTP，严格对齐 12-20 W8A8 基线）
+| 评测项 | W8A8 (`K=64`) 基线 | **W4A8 `pc_ssz` (`K=160`, 主力档)** | **W4A8 `g128_ssz` (`K=144`, 保真档)** |
+| :--- | ---: | ---: | ---: |
+| **GPQA-Diamond (198 题, c=16)** | `145/198 = 73.23%` | **`143/198 = 72.22%`** (`p=0.8642`) | **`149/198 = 75.25%`** (`+2.02 pp`, `p=0.5966`) |
+| ↳ 真实耗时 / 有效 decode 吞吐 | `1672.9s` / `48.83 tok/s` | **`840.7s` / `100.49 tok/s` (`2.06×`)** | `888.2s` / `89.53 tok/s` (`1.83×`) |
+| **HMMT Feb 2026 (33 题, c=12)** | `8/33 = 24.24%` *(等价 9/33)* | **`7/33 = 21.21%`** *(等价 8/33, `p=1.00`)* | `6/33 = 18.18%` *(等价 7/33, `p=0.625`)* |
+| ↳ 真实耗时 / 有效 decode 吞吐 | `1012.6s` / `55.51 tok/s` | **`433.6s` / `130.13 tok/s` (`2.34×`)** | `505.3s` / `110.53 tok/s` (`1.99×`) |
+| **231 题总正确率 / 总耗时 / 峰值 HBM** | `66.23%` / `44.8m` / `64.8 GiB` | `64.94%` / **`21.2m (2.11×)`** / **`61.9 GiB`** | **`67.10%`** / `23.2m (1.93×)` / `62.5 GiB` |
+
+- 所有精确双侧 McNemar 检验 `p >= 0.59`，证实 231 题 Non-Think 精度与 W8A8 基线无统计显著差异，而真实吞吐翻倍（`2.06×–2.34×`）且 HBM 还低 ~2.9 GiB。
+
+### 17.3 全栈极限提速（磁盘缓存 + Prefill v6 + 自适应 MTP2 + Ascend C 三连刀）
+- **四项核心叠加（`dsv4-w4a8-speed-20261221`）**：
+  1. **W4A8 磁盘缓存固化**：`K=160 pc_ssz freq` 双 rank `86/86` 分片（`82 GiB`）落盘，跳过 43 层现场 SSZ 量化（无 MTP 就绪 `291 s`、含 MTP `344–347 s`）；
+  2. **Prefill v6（W4A8 Split-Path 流式预填，`KT_PREFILL_W4A8_SPLIT=1`）**：流式 HBM 槽从 `256`（`3.22 GB/卡`）缩至 **`96` 冷专家（`1.21 GB/卡`，实省 `2.01 GB/卡` HBM）**，PCIe/AscendC 搬运削减 **62.5%**；常驻 160 专家的 W4A8 GMM 提前在 `stream_layer_weights` 前发射与前 4 个冷 chunk H2D 硬件重叠；冷专家仅对 ~12% 命中路由走稀疏 `top_k=1` + `index_add_`；单层 NPU 2 门禁通过（`all_cold cos=0.999996`, `realistic_freq cos=0.990249`, 0 NaN）；
+  3. **原生自适应 MTP2 合体与 `B=8` 拐点探测**：借 Prefill v6 省出的 `2.01 GB/卡`，`K=160 + mtp.0 (4.17 GB)` 在 `MF=0.90` 下保住 **`255K–256K` KV 池**与 **`4.30–4.53 GB/卡`**瞬态余量；Arm 2 vs Arm 3 实测确认常规输入下 `B=8` 仍应自动回退 `S=0`（`adaptive_b4_s2` 最优）；
+  4. **关键路径迁移坐实（叠加 12-17 Ascend C 三连刀）**：W4A8 把 CPU 卸载压降 `6.2×` 后，NPU 算子成为核心瓶颈，三连刀在 Arm 4 上相对 Arm 2 稳定放大至 **`+3.0% ~ +11.4%`** Decode 增益，同时将 Prefill TTFT 再压低 `0.47–1.36 s`。
+- **Arm 4 终极全栈实测极值（`graphF=0`, 峰值 HBM `63,333 MiB`, 最高温 `53/50°C`）**：
+  - `in1024_b1_out128`：TTFT **`2.63 s`**、TPOT **`21.84 ms`**、Decode **`45.79 tok/s`**（相对 W8A8+MTP `32.87` **`+39.3%`**）；
+  - `in4096_b1_out512`：TTFT 首次破 3 秒达 **`2.93 s`**（相对最初单卡 `52.85 s` **`18.0×`**），Decode **`39.58 tok/s`**（`e2e 32.32`）；
+  - `in384/1024 b2`：**`86.06 / 83.61 tok/s`**（TPOT `23.24–23.93 ms`）；
+  - `in384/1024 b4`：TTFT **`2.64 / 2.75 s`**（相对上轮 W4A8 `9.85 s` **`3.58×`**），`agg_dec` **`144.01 / 138.03 tok/s`**（`e2e 81.87 / 77.34`）；
+  - `in384/1024 b8`：TTFT **`2.59 / 5.58–5.60 s`**，`agg_dec` **`159.60 / 155.40–151.70 tok/s`**，**端到端 `e2e` 首次破百达 `114.27 / 107.43 tok/s`**！
 
 ---
 

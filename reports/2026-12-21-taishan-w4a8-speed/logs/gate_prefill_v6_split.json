@@ -1,0 +1,28 @@
+{
+  "k": 160,
+  "e_cold": 96,
+  "m": 1024,
+  "cases": {
+    "realistic_freq": {
+      "cold_routes": 1434,
+      "cold_pct": 23.34,
+      "cos_vs_w8a8_256": 0.990249,
+      "rel_l2": 0.140004,
+      "has_nan": false
+    },
+    "all_resident": {
+      "cold_routes": 0,
+      "cold_pct": 0.0,
+      "cos_vs_w8a8_256": 0.987318,
+      "rel_l2": 0.159866,
+      "has_nan": false
+    },
+    "all_cold": {
+      "cold_routes": 6144,
+      "cold_pct": 100.0,
+      "cos_vs_w8a8_256": 0.999996,
+      "rel_l2": 0.002695,
+      "has_nan": false
+    }
+  }
+}
