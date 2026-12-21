@@ -1,0 +1,8 @@
+{
+  "source_run": "think-high-eval-20261220-v1",
+  "hmmt_truncated_indices": [5, 7, 17, 18, 19, 20, 27, 31, 33],
+  "gpqa_truncated_indices": [7, 12, 27, 32, 47, 48, 61, 64, 68, 69, 71, 76, 79, 81, 88, 89, 93, 94, 102, 115, 118, 120, 121, 127, 130, 145, 147, 185],
+  "total_items": 37,
+  "context_length": 67584,
+  "max_new_tokens": 65536
+}
