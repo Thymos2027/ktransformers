@@ -36,7 +36,7 @@ export TASK_QUEUE_ENABLE="${TASK_QUEUE_ENABLE:-1}"
 export HCCL_CONNECT_TIMEOUT=180 HCCL_EXEC_TIMEOUT=180
 export SGLANG_SET_CPU_AFFINITY=0
 export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
-export PYTHONPATH="/opt/pypkg:/experiment/sglang/python:/experiment:${PYTHONPATH:-}"
+export PYTHONPATH="/opt/pypkg:/experiment/sglang/python:/experiment:/experiment/cut4:${PYTHONPATH:-}"
 ulimit -n 65536
 
 export ASCEND_RT_VISIBLE_DEVICES=0,1
@@ -75,6 +75,18 @@ else
   export KT_ROPE_STEP_CACHE=0
   export KT_FUSED_QNORM_ROPE_AIV=0
   export KT_W8A8_NZ_GEMV=0
+fi
+
+ENABLE_CUT4="${ENABLE_CUT4:-0}"
+export KT_BF16_CUBE_SO=/experiment/cut4/libbf16_qkv_cube.so
+export KT_MASK_ROUTE_SO=/experiment/cut4/libfused_mask_route_aiv.so
+if [ "${ENABLE_CUT4}" = "1" ]; then
+  export KT_BF16_QKV_CUBE="${KT_BF16_QKV_CUBE:-1}"
+  export KT_BF16_QKV_CUBE_MAX_M="${KT_BF16_QKV_CUBE_MAX_M:-12}"
+  export KT_FUSED_MASK_ROUTE_AIV="${KT_FUSED_MASK_ROUTE_AIV:-1}"
+else
+  export KT_BF16_QKV_CUBE=0
+  export KT_FUSED_MASK_ROUTE_AIV=0
 fi
 
 if [ "${PREFILL_STREAM}" = "1" ]; then

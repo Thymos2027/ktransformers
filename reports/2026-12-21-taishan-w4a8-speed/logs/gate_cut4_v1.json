@@ -1,0 +1,107 @@
+{
+  "cut4b_mask_route": {
+    "bs1": {
+      "exact": true,
+      "ref_43L_ms": 0.7294,
+      "opt_43L_ms": 0.0866,
+      "saved_ms": 0.6428,
+      "speedup": 8.42
+    },
+    "bs2": {
+      "exact": true,
+      "ref_43L_ms": 0.7307,
+      "opt_43L_ms": 0.083,
+      "saved_ms": 0.6477,
+      "speedup": 8.81
+    },
+    "bs4": {
+      "exact": true,
+      "ref_43L_ms": 0.6765,
+      "opt_43L_ms": 0.0976,
+      "saved_ms": 0.5789,
+      "speedup": 6.93
+    },
+    "bs8": {
+      "exact": true,
+      "ref_43L_ms": 0.6926,
+      "opt_43L_ms": 0.147,
+      "saved_ms": 0.5456,
+      "speedup": 4.71
+    },
+    "bs12": {
+      "exact": true,
+      "ref_43L_ms": 0.749,
+      "opt_43L_ms": 0.1928,
+      "saved_ms": 0.5562,
+      "speedup": 3.88
+    }
+  },
+  "cut4a_bf16_cube": {
+    "M1": {
+      "cos": 1.0,
+      "rel_l2": 0.0,
+      "max_abs": 0.0,
+      "ref_43L_ms": 0.7008,
+      "opt_43L_ms": 0.6345,
+      "opt_avg_us": 14.76,
+      "saved_ms": 0.0663,
+      "speedup": 1.1,
+      "achieved_gbps": 852.7
+    },
+    "M2": {
+      "cos": 1.0,
+      "rel_l2": 0.0,
+      "max_abs": 0.0,
+      "ref_43L_ms": 0.6996,
+      "opt_43L_ms": 0.6375,
+      "opt_avg_us": 14.82,
+      "saved_ms": 0.0621,
+      "speedup": 1.1,
+      "achieved_gbps": 848.8
+    },
+    "M3": {
+      "cos": 1.0,
+      "rel_l2": 0.0,
+      "max_abs": 0.0,
+      "ref_43L_ms": 0.7014,
+      "opt_43L_ms": 0.6433,
+      "opt_avg_us": 14.96,
+      "saved_ms": 0.0581,
+      "speedup": 1.09,
+      "achieved_gbps": 841.1
+    },
+    "M4": {
+      "cos": 1.0,
+      "rel_l2": 0.0,
+      "max_abs": 0.0,
+      "ref_43L_ms": 0.7015,
+      "opt_43L_ms": 0.6519,
+      "opt_avg_us": 15.16,
+      "saved_ms": 0.0495,
+      "speedup": 1.08,
+      "achieved_gbps": 829.9
+    },
+    "M8": {
+      "cos": 1.0,
+      "rel_l2": 0.0,
+      "max_abs": 0.0,
+      "ref_43L_ms": 0.7027,
+      "opt_43L_ms": 0.6771,
+      "opt_avg_us": 15.75,
+      "saved_ms": 0.0257,
+      "speedup": 1.04,
+      "achieved_gbps": 799.1
+    },
+    "M12": {
+      "cos": 1.0,
+      "rel_l2": 0.0,
+      "max_abs": 0.0,
+      "ref_43L_ms": 0.702,
+      "opt_43L_ms": 0.7052,
+      "opt_avg_us": 16.4,
+      "saved_ms": -0.0031,
+      "speedup": 1.0,
+      "achieved_gbps": 767.3
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "passed": true,
+  "startup_s": 217.11,
+  "captures": {
+    "w4a8_b1_1k": {
+      "req": {
+        "ttft_s": 4.1915,
+        "wall_s": 64.0305,
+        "tpot_ms": 949.822,
+        "completion_tokens": 64
+      },
+      "files": {
+        "rank0": [
+          "/data/deploy/dsv4-w4a8-speed-20261221/prof_out/w4a8_b1_1k/rank0/taishan200_159_20261221160414961_ascend_pt/ASCEND_PROFILER_OUTPUT/kernel_details.csv"
+        ],
+        "rank1": [
+          "/data/deploy/dsv4-w4a8-speed-20261221/prof_out/w4a8_b1_1k/rank1/taishan200_160_20261221160414961_ascend_pt/ASCEND_PROFILER_OUTPUT/kernel_details.csv"
+        ]
+      }
+    },
+    "w4a8_b8_1k": {
+      "req": {
+        "bs": 8,
+        "max_new_tokens": 64,
+        "wall_s": 84.797,
+        "med_ttft_s": 26.1347,
+        "med_tpot_ms": 931.076
+      },
+      "files": {
+        "rank0": [
+          "/data/deploy/dsv4-w4a8-speed-20261221/prof_out/w4a8_b8_1k/rank0/taishan200_159_20261221160625433_ascend_pt/ASCEND_PROFILER_OUTPUT/kernel_details.csv"
+        ],
+        "rank1": [
+          "/data/deploy/dsv4-w4a8-speed-20261221/prof_out/w4a8_b8_1k/rank1/taishan200_160_20261221160625433_ascend_pt/ASCEND_PROFILER_OUTPUT/kernel_details.csv"
+        ]
+      }
+    }
+  },
+  "events": {
+    "rank0": [
+      {
+        "rank": 0,
+        "tag": "w4a8_b1_1k",
+        "bs": 1,
+        "eager": false,
+        "clean_dev_ms": [
+          32.666,
+          32.743,
+          32.905,
+          32.546,
+          32.545,
+          32.576,
+          32.642,
+          32.73,
+          32.521,
+          32.487,
+          32.663,
+          32.654,
+          32.513,
+          32.606,
+          32.805
+        ],
+        "prof_dev_ms": [
+          37.554,
+          36.31,
+          36.166,
+          38.127
+        ],
+        "stop_err": null
+      },
+      {
+        "rank": 0,
+        "tag": "w4a8_b8_1k",
+        "bs": 8,
+        "eager": false,
+        "clean_dev_ms": [
+          51.48,
+          50.957,
+          51.139,
+          51.988,
+          55.64,
+          55.45,
+          54.967,
+          55.271,
+          53.96,
+          52.965,
+          53.049,
+          50.157,
+          51.09,
+          51.547,
+          52.637
+        ],
+        "prof_dev_ms": [
+          53.206,
+          54.529,
+          57.817
+        ],
+        "stop_err": null
+      }
+    ],
+    "rank1": [
+      {
+        "rank": 1,
+        "tag": "w4a8_b1_1k",
+        "bs": 1,
+        "eager": false,
+        "clean_dev_ms": [
+          32.663,
+          33.119,
+          33.016,
+          32.67,
+          32.695,
+          32.706,
+          32.663,
+          32.896,
+          32.825,
+          32.678,
+          32.871,
+          32.887,
+          32.853,
+          32.848,
+          33.057
+        ],
+        "prof_dev_ms": [
+          36.313,
+          37.317,
+          35.817,
+          36.215
+        ],
+        "stop_err": null
+      },
+      {
+        "rank": 1,
+        "tag": "w4a8_b8_1k",
+        "bs": 8,
+        "eager": false,
+        "clean_dev_ms": [
+          51.246,
+          50.646,
+          51.183,
+          51.928,
+          55.821,
+          55.565,
+          55.144,
+          55.405,
+          53.915,
+          52.871,
+          52.949,
+          50.142,
+          51.084,
+          51.526,
+          52.537
+        ],
+        "prof_dev_ms": [
+          58.696,
+          54.249,
+          61.829
+        ],
+        "stop_err": null
+      }
+    ]
+  }
+}
