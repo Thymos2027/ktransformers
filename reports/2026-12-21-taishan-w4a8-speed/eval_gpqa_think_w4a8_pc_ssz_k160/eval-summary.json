@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "startup_seconds": 217.74,
+  "idle_hbm": {
+    "npu2_mb": 62471,
+    "npu5_mb": 62407
+  },
+  "stages": {
+    "gpqa_think": {
+      "stage": "gpqa_think",
+      "passed": true,
+      "total_n": 198,
+      "correct_n": 159,
+      "acc_pct": 80.3,
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "concurrency": 16,
+      "avg_completion_tokens": 8229.8,
+      "p50_completion_tokens": 4448,
+      "p95_completion_tokens": 24576,
+      "max_completion_tokens": 24576,
+      "total_completion_tokens": 1629496,
+      "truncated_n": 25,
+      "missing_think_end_n": 24,
+      "elapsed_seconds": 9122.84,
+      "effective_agg_decode_tps": 178.62,
+      "peak_hbm": {
+        "npu2_mb": 63475,
+        "npu5_mb": 63313
+      }
+    }
+  }
+}

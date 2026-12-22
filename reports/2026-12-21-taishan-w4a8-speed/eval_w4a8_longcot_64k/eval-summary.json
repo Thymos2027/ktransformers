@@ -1,0 +1,117 @@
+{
+  "passed": true,
+  "startup_seconds": 202.65,
+  "idle_hbm": {
+    "npu2_mb": 59154,
+    "npu5_mb": 59089
+  },
+  "gpqa_truncated_25": [
+    12,
+    27,
+    31,
+    32,
+    45,
+    47,
+    48,
+    64,
+    68,
+    79,
+    81,
+    85,
+    88,
+    94,
+    102,
+    115,
+    118,
+    120,
+    126,
+    127,
+    130,
+    145,
+    147,
+    162,
+    185
+  ],
+  "hmmt_32k_truncated": [
+    7,
+    17,
+    18,
+    19,
+    20,
+    25,
+    27,
+    28,
+    33
+  ],
+  "stages": {
+    "gpqa_think_64k": {
+      "stage": "gpqa_think_64k",
+      "passed": true,
+      "total_n": 25,
+      "correct_n": 17,
+      "acc_pct": 68.0,
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "concurrency": 8,
+      "avg_completion_tokens": 35685.0,
+      "p50_completion_tokens": 29232,
+      "p95_completion_tokens": 64761,
+      "max_completion_tokens": 65536,
+      "total_completion_tokens": 892125,
+      "truncated_n": 1,
+      "missing_think_end_n": 1,
+      "elapsed_seconds": 8271.75,
+      "effective_agg_decode_tps": 107.85,
+      "peak_hbm": {
+        "npu2_mb": 59797,
+        "npu5_mb": 59677
+      }
+    },
+    "hmmt_think": {
+      "stage": "hmmt_think",
+      "passed": true,
+      "total_n": 33,
+      "correct_n": 20,
+      "acc_pct": 60.61,
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "concurrency": 8,
+      "avg_completion_tokens": 18297.1,
+      "p50_completion_tokens": 18777,
+      "p95_completion_tokens": 32768,
+      "max_completion_tokens": 32768,
+      "total_completion_tokens": 603804,
+      "truncated_n": 9,
+      "missing_think_end_n": 9,
+      "elapsed_seconds": 5395.52,
+      "effective_agg_decode_tps": 111.91,
+      "peak_hbm": {
+        "npu2_mb": 59798,
+        "npu5_mb": 59678
+      }
+    },
+    "hmmt_think_64k": {
+      "stage": "hmmt_think_64k",
+      "passed": true,
+      "total_n": 9,
+      "correct_n": 2,
+      "acc_pct": 22.22,
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "concurrency": 8,
+      "avg_completion_tokens": 58251.8,
+      "p50_completion_tokens": 65536,
+      "p95_completion_tokens": 65536,
+      "max_completion_tokens": 65536,
+      "total_completion_tokens": 524266,
+      "truncated_n": 5,
+      "missing_think_end_n": 5,
+      "elapsed_seconds": 5580.47,
+      "effective_agg_decode_tps": 93.95,
+      "peak_hbm": {
+        "npu2_mb": 59802,
+        "npu5_mb": 59678
+      }
+    }
+  }
+}

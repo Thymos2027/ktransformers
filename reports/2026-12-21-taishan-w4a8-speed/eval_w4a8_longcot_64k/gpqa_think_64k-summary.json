@@ -1,0 +1,23 @@
+{
+  "stage": "gpqa_think_64k",
+  "passed": true,
+  "total_n": 25,
+  "correct_n": 17,
+  "acc_pct": 68.0,
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "concurrency": 8,
+  "avg_completion_tokens": 35685.0,
+  "p50_completion_tokens": 29232,
+  "p95_completion_tokens": 64761,
+  "max_completion_tokens": 65536,
+  "total_completion_tokens": 892125,
+  "truncated_n": 1,
+  "missing_think_end_n": 1,
+  "elapsed_seconds": 8271.75,
+  "effective_agg_decode_tps": 107.85,
+  "peak_hbm": {
+    "npu2_mb": 59797,
+    "npu5_mb": 59677
+  }
+}
