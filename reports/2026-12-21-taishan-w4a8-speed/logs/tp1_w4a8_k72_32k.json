@@ -1,0 +1,197 @@
+{
+  "arm": "tp1_w4a8_k72_32k",
+  "sanity_pass": 6,
+  "sanity_total": 6,
+  "sanity": [
+    {
+      "id": "math_1",
+      "ok": true,
+      "n_tok": 3,
+      "text": "1610"
+    },
+    {
+      "id": "math_2",
+      "ok": true,
+      "n_tok": 122,
+      "text": "We differentiate term by term:  \nThe derivative of \\(x^4\\) is \\(4x^3\\).  \nThe derivative of \\(-3x^2\\) is \\(-6x\\).  \nThe derivative of \\(5x\\) is \\(5\\).  \n\nSo the"
+    },
+    {
+      "id": "math_3",
+      "ok": true,
+      "n_tok": 2,
+      "text": "7"
+    },
+    {
+      "id": "code_1",
+      "ok": true,
+      "n_tok": 2,
+      "text": "11"
+    },
+    {
+      "id": "logic_1",
+      "ok": true,
+      "n_tok": 3,
+      "text": "Yes."
+    },
+    {
+      "id": "fact_1",
+      "ok": true,
+      "n_tok": 2,
+      "text": "Au"
+    }
+  ],
+  "waves": [
+    {
+      "tag": "in384_b1_out128",
+      "in_len": 384,
+      "bs": 1,
+      "out_len": 128,
+      "prompt_tokens_med": 478,
+      "wave_wall_s": 7.783,
+      "ttft_med_s": 3.213,
+      "tpot_med_ms": 35.98,
+      "per_req_dec_med_tps": 27.8,
+      "agg_dec_tps": 27.8,
+      "e2e_tps": 16.45
+    },
+    {
+      "tag": "in384_b2_out128",
+      "in_len": 384,
+      "bs": 2,
+      "out_len": 128,
+      "prompt_tokens_med": 478,
+      "wave_wall_s": 11.258,
+      "ttft_med_s": 5.99,
+      "tpot_med_ms": 41.48,
+      "per_req_dec_med_tps": 24.11,
+      "agg_dec_tps": 48.22,
+      "e2e_tps": 22.74
+    },
+    {
+      "tag": "in384_b4_out128",
+      "in_len": 384,
+      "bs": 4,
+      "out_len": 128,
+      "prompt_tokens_med": 478,
+      "wave_wall_s": 17.67,
+      "ttft_med_s": 11.427,
+      "tpot_med_ms": 49.14,
+      "per_req_dec_med_tps": 20.35,
+      "agg_dec_tps": 81.4,
+      "e2e_tps": 28.98
+    },
+    {
+      "tag": "in384_b8_out128",
+      "in_len": 384,
+      "bs": 8,
+      "out_len": 128,
+      "prompt_tokens_med": 478,
+      "wave_wall_s": 30.844,
+      "ttft_med_s": 22.7,
+      "tpot_med_ms": 64.08,
+      "per_req_dec_med_tps": 15.61,
+      "agg_dec_tps": 124.85,
+      "e2e_tps": 33.2
+    },
+    {
+      "tag": "in1024_b1_out128",
+      "in_len": 1024,
+      "bs": 1,
+      "out_len": 128,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 12.976,
+      "ttft_med_s": 8.397,
+      "tpot_med_ms": 36.04,
+      "per_req_dec_med_tps": 27.74,
+      "agg_dec_tps": 27.74,
+      "e2e_tps": 9.86
+    },
+    {
+      "tag": "in1024_b2_out128",
+      "in_len": 1024,
+      "bs": 2,
+      "out_len": 128,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 21.597,
+      "ttft_med_s": 16.293,
+      "tpot_med_ms": 41.75,
+      "per_req_dec_med_tps": 23.95,
+      "agg_dec_tps": 47.9,
+      "e2e_tps": 11.85
+    },
+    {
+      "tag": "in1024_b4_out128",
+      "in_len": 1024,
+      "bs": 4,
+      "out_len": 128,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 38.43,
+      "ttft_med_s": 32.2,
+      "tpot_med_ms": 49.03,
+      "per_req_dec_med_tps": 20.39,
+      "agg_dec_tps": 81.57,
+      "e2e_tps": 13.32
+    },
+    {
+      "tag": "in1024_b8_out128",
+      "in_len": 1024,
+      "bs": 8,
+      "out_len": 128,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 87.58,
+      "ttft_med_s": 79.309,
+      "tpot_med_ms": 65.11,
+      "per_req_dec_med_tps": 15.36,
+      "agg_dec_tps": 122.94,
+      "e2e_tps": 11.69
+    },
+    {
+      "tag": "in1024_b1_out512",
+      "in_len": 1024,
+      "bs": 1,
+      "out_len": 512,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 26.603,
+      "ttft_med_s": 8.329,
+      "tpot_med_ms": 35.76,
+      "per_req_dec_med_tps": 27.96,
+      "agg_dec_tps": 27.96,
+      "e2e_tps": 19.25
+    },
+    {
+      "tag": "in4096_b1_out256",
+      "in_len": 4096,
+      "bs": 1,
+      "out_len": 256,
+      "prompt_tokens_med": 5010,
+      "wave_wall_s": 49.287,
+      "ttft_med_s": 39.998,
+      "tpot_med_ms": 36.42,
+      "per_req_dec_med_tps": 27.46,
+      "agg_dec_tps": 27.46,
+      "e2e_tps": 5.19
+    },
+    {
+      "tag": "in30k_b1_out256",
+      "in_len": 25000,
+      "bs": 1,
+      "out_len": 256,
+      "prompt_tokens_med": 30552,
+      "wave_wall_s": 281.557,
+      "ttft_med_s": 272.007,
+      "tpot_med_ms": 37.44,
+      "per_req_dec_med_tps": 26.71,
+      "agg_dec_tps": 26.71,
+      "e2e_tps": 0.91
+    }
+  ],
+  "thermal": {
+    "n_samples": 201,
+    "npu2_max_temp_c": 53,
+    "npu2_max_hbm_mib": 64847,
+    "npu2_min_free_mib": 689,
+    "npu5_max_temp_c": 41,
+    "npu5_max_hbm_mib": 3424,
+    "npu5_min_free_mib": 62112
+  }
+}

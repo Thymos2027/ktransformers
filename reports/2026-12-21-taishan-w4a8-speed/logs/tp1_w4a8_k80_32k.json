@@ -1,0 +1,197 @@
+{
+  "arm": "tp1_w4a8_k80_32k",
+  "sanity_pass": 5,
+  "sanity_total": 6,
+  "sanity": [
+    {
+      "id": "math_1",
+      "ok": true,
+      "n_tok": 64,
+      "text": "We can compute step-by-step:  \n37 * 43 = 37 * (40 + 3) = 37*40 + 37*3 = 1480 + 111 = 1591.  \nThen 1591 + 19 = 1610.\n\nFinal answer: 1610"
+    },
+    {
+      "id": "math_2",
+      "ok": false,
+      "n_tok": 128,
+      "text": "We differentiate term by term:\n\n\\[\n\\frac{d}{dx}(x^4) = 4x^3\n\\]\n\\[\n\\frac{d}{dx}(-3x^2) = -6x\n\\]\n\\[\n\\frac{d}{dx}(5x) = 5\n\\]\n\nSo the derivative is:\n\\[\n4x^3 - 6x + "
+    },
+    {
+      "id": "math_3",
+      "ok": true,
+      "n_tok": 71,
+      "text": "We need to solve for \\( x \\) in the equation:\n\n\\[\n3x + 7 = 28\n\\]\n\nSubtract 7 from both sides:\n\n\\[\n3x = 21\n\\]\n\nDivide both sides by 3:\n\n\\[\nx = 7\n\\]\n\nThe final in"
+    },
+    {
+      "id": "code_1",
+      "ok": true,
+      "n_tok": 2,
+      "text": "11"
+    },
+    {
+      "id": "logic_1",
+      "ok": true,
+      "n_tok": 3,
+      "text": "Yes."
+    },
+    {
+      "id": "fact_1",
+      "ok": true,
+      "n_tok": 2,
+      "text": "Au"
+    }
+  ],
+  "waves": [
+    {
+      "tag": "in384_b1_out128",
+      "in_len": 384,
+      "bs": 1,
+      "out_len": 128,
+      "prompt_tokens_med": 478,
+      "wave_wall_s": 7.57,
+      "ttft_med_s": 3.087,
+      "tpot_med_ms": 35.29,
+      "per_req_dec_med_tps": 28.33,
+      "agg_dec_tps": 28.33,
+      "e2e_tps": 16.91
+    },
+    {
+      "tag": "in384_b2_out128",
+      "in_len": 384,
+      "bs": 2,
+      "out_len": 128,
+      "prompt_tokens_med": 478,
+      "wave_wall_s": 10.79,
+      "ttft_med_s": 5.705,
+      "tpot_med_ms": 40.03,
+      "per_req_dec_med_tps": 24.98,
+      "agg_dec_tps": 49.96,
+      "e2e_tps": 23.73
+    },
+    {
+      "tag": "in384_b4_out128",
+      "in_len": 384,
+      "bs": 4,
+      "out_len": 128,
+      "prompt_tokens_med": 478,
+      "wave_wall_s": 17.037,
+      "ttft_med_s": 10.948,
+      "tpot_med_ms": 47.94,
+      "per_req_dec_med_tps": 20.86,
+      "agg_dec_tps": 83.45,
+      "e2e_tps": 30.05
+    },
+    {
+      "tag": "in384_b8_out128",
+      "in_len": 384,
+      "bs": 8,
+      "out_len": 128,
+      "prompt_tokens_med": 478,
+      "wave_wall_s": 29.28,
+      "ttft_med_s": 21.599,
+      "tpot_med_ms": 60.45,
+      "per_req_dec_med_tps": 16.54,
+      "agg_dec_tps": 132.35,
+      "e2e_tps": 34.97
+    },
+    {
+      "tag": "in1024_b1_out128",
+      "in_len": 1024,
+      "bs": 1,
+      "out_len": 128,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 12.53,
+      "ttft_med_s": 8.017,
+      "tpot_med_ms": 35.53,
+      "per_req_dec_med_tps": 28.15,
+      "agg_dec_tps": 28.15,
+      "e2e_tps": 10.22
+    },
+    {
+      "tag": "in1024_b2_out128",
+      "in_len": 1024,
+      "bs": 2,
+      "out_len": 128,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 20.762,
+      "ttft_med_s": 15.529,
+      "tpot_med_ms": 41.19,
+      "per_req_dec_med_tps": 24.28,
+      "agg_dec_tps": 48.55,
+      "e2e_tps": 12.33
+    },
+    {
+      "tag": "in1024_b4_out128",
+      "in_len": 1024,
+      "bs": 4,
+      "out_len": 128,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 36.87,
+      "ttft_med_s": 30.894,
+      "tpot_med_ms": 47.04,
+      "per_req_dec_med_tps": 21.26,
+      "agg_dec_tps": 85.04,
+      "e2e_tps": 13.89
+    },
+    {
+      "tag": "in1024_b8_out128",
+      "in_len": 1024,
+      "bs": 8,
+      "out_len": 128,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 84.798,
+      "ttft_med_s": 76.756,
+      "tpot_med_ms": 63.3,
+      "per_req_dec_med_tps": 15.8,
+      "agg_dec_tps": 126.47,
+      "e2e_tps": 12.08
+    },
+    {
+      "tag": "in1024_b1_out512",
+      "in_len": 1024,
+      "bs": 1,
+      "out_len": 512,
+      "prompt_tokens_med": 1248,
+      "wave_wall_s": 26.221,
+      "ttft_med_s": 8.026,
+      "tpot_med_ms": 35.6,
+      "per_req_dec_med_tps": 28.09,
+      "agg_dec_tps": 28.09,
+      "e2e_tps": 19.53
+    },
+    {
+      "tag": "in4096_b1_out256",
+      "in_len": 4096,
+      "bs": 1,
+      "out_len": 256,
+      "prompt_tokens_med": 5010,
+      "wave_wall_s": 47.943,
+      "ttft_med_s": 38.802,
+      "tpot_med_ms": 35.85,
+      "per_req_dec_med_tps": 27.9,
+      "agg_dec_tps": 27.9,
+      "e2e_tps": 5.34
+    },
+    {
+      "tag": "in30k_b1_out256",
+      "in_len": 25000,
+      "bs": 1,
+      "out_len": 256,
+      "prompt_tokens_med": 30552,
+      "wave_wall_s": 273.979,
+      "ttft_med_s": 264.759,
+      "tpot_med_ms": 36.15,
+      "per_req_dec_med_tps": 27.66,
+      "agg_dec_tps": 27.66,
+      "e2e_tps": 0.93
+    }
+  ],
+  "thermal": {
+    "n_samples": 197,
+    "npu2_max_temp_c": 57,
+    "npu2_max_hbm_mib": 64692,
+    "npu2_min_free_mib": 844,
+    "npu5_max_temp_c": 40,
+    "npu5_max_hbm_mib": 3424,
+    "npu5_min_free_mib": 62112
+  }
+}
