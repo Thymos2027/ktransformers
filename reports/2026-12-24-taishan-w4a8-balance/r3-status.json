@@ -1,0 +1,25 @@
+{
+  "pid": 1956703,
+  "time": "2026-12-24 16:09:51 CST",
+  "arm": "batch_tp2_k160",
+  "phase": "complete",
+  "container": null,
+  "completed": [
+    "split_tp1_k80",
+    "split_tp2_k160",
+    "gmm",
+    "natural_tp1_k80",
+    "natural_tp1_k72",
+    "natural_tp1_k64",
+    "natural_tp1_k48",
+    "natural_tp1_k32",
+    "natural_tp2_k160",
+    "natural_tp2_k144",
+    "natural_tp2_k128",
+    "natural_tp2_k96",
+    "natural_tp2_k64",
+    "batch_tp1_k80",
+    "batch_tp2_k160"
+  ],
+  "total": 15
+}
