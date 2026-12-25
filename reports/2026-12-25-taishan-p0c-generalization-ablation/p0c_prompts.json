@@ -1,0 +1,302 @@
+{
+  "version": "p0c-4domain-v1",
+  "sources": {
+    "livecodebench": "face3f5d27b9e85bdcb7e674d2ce1af333f5146a212b3bc2a9ddfcc116b00cfc",
+    "aime25": "d3f3e9cd042a59bc5ca0cb783cd9e1647bc1b064e09856c61c4f1436dfb930d1",
+    "mt_bench": "420ae1d63cbf0f499d8afc3b28d86714e77f13e44c133eedf942ed16c544dd34",
+    "ceval_val": {
+      "chinese_language_and_literature": "13df23705c10bc7e6bc16dbc1b21a0b9652191300b7d39ea4f38c9eb0815ac81",
+      "law": "2125ce87342cf1ed0f42b51768a2a77efb926cb8e27a07fed9df7fb1e8ccd21f",
+      "clinical_medicine": "dd0a50d18836ed7f9ab333b25b0ccf4a9bcdc7c2701c3aae64c219b480296247",
+      "modern_chinese_history": "2ffb3a476cfaf3a7df6c9a7c7a6731f618c8f108a4ca5fb085d542301ba73fac",
+      "business_administration": "8d57963d4f49f2e8d6aa31b2b7408c461d077c0f1309ab76c8215d6dca239098",
+      "ideological_and_moral_cultivation": "51f72483b19dbe5f977447267cd6b25a351b96a00775da8cb5825cee711b96d6",
+      "computer_network": "c8c3e01398f0f2285a00f10570c7003881684b01af161ecb8ffc41595938ac2f",
+      "college_economics": "d4d074de13bd9799d6a445dba630aa1e2484f7550ac6ca651773beb4d30de5a0",
+      "education_science": "ab62a5d24ad9c02813559881724c46435c737e7d7e5db2081426ab92b7ba9823",
+      "accountant": "59c43314fdbf4295aad1adfb195b50d09cfb0ede413fcf72b15e4a871e101b52"
+    }
+  },
+  "items": [
+    {
+      "id": "code_00",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "1873_A",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: A. Short Sort\nThere are three cards with letters $\\texttt{a}$, $\\texttt{b}$, $\\texttt{c}$ placed in a row in some order. You can do the following operation at most once: \n\n \n-  Pick two cards, and swap them.  Is it possible that the row becomes $\\texttt{abc}$ after the operation? Output \"YES\" if it is possible, and \"NO\" otherwise.\n\nInput\n\nThe first line contains a single integer $t$ ($1 \\leq t \\leq 6$) — the number of test cases.\n\nThe only line of each test case contains a single string consisting of each of the three characters $\\texttt{a}$, $\\texttt{b}$, and $\\texttt{c}$ exactly once, representing the cards.\n\nOutput\n\nFor each test case, output \"YES\" if you can make the row $\\texttt{abc}$ with at most one operation, or \"NO\" otherwise.\n\nYou can output the answer in any case (for example, the strings \"yEs\", \"yes\", \"Yes\" and \"YES\" will be recognized as a positive answer).Sample Input 1:\n6\n\nabc\n\nacb\n\nbac\n\nbca\n\ncab\n\ncba\n\n\n\nSample Output 1:\n\nYES\nYES\nYES\nNO\nNO\nYES\n\n\nNote\n\nIn the first test case, we don't need to do any operations, since the row is already $\\texttt{abc}$.\n\nIn the second test case, we can swap $\\texttt{c}$ and $\\texttt{b}$: $\\texttt{acb} \\to \\texttt{abc}$.\n\nIn the third test case, we can swap $\\texttt{b}$ and $\\texttt{a}$: $\\texttt{bac} \\to \\texttt{abc}$.\n\nIn the fourth test case, it is impossible to make $\\texttt{abc}$ using at most one operation."
+    },
+    {
+      "id": "code_01",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "1873_B",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: B. Good Kid\nSlavic is preparing a present for a friend's birthday. He has an array $a$ of $n$ digits and the present will be the product of all these digits. Because Slavic is a good kid who wants to make the biggest product possible, he wants to add $1$ to exactly one of his digits. \n\nWhat is the maximum product Slavic can make?\n\nInput\n\nThe first line contains a single integer $t$ ($1 \\leq t \\leq 10^4$) — the number of test cases.\n\nThe first line of each test case contains a single integer $n$ ($1 \\leq n \\leq 9$) — the number of digits.\n\nThe second line of each test case contains $n$ space-separated integers $a_i$ ($0 \\leq a_i \\leq 9$) — the digits in the array.\n\nOutput\n\nFor each test case, output a single integer — the maximum product Slavic can make, by adding $1$ to exactly one of his digits.Sample Input 1:\n4\n\n4\n\n2 2 1 2\n\n3\n\n0 1 2\n\n5\n\n4 3 2 3 4\n\n9\n\n9 9 9 9 9 9 9 9 9\n\n\n\nSample Output 1:\n\n16\n2\n432\n430467210"
+    },
+    {
+      "id": "code_02",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "1873_D",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: D. 1D Eraser\nYou are given a strip of paper $s$ that is $n$ cells long. Each cell is either black or white. In an operation you can take any $k$ consecutive cells and make them all white.\n\nFind the minimum number of operations needed to remove all black cells.\n\nInput\n\nThe first line contains a single integer $t$ ($1 \\leq t \\leq 1000$) — the number of test cases.\n\nThe first line of each test case contains two integers $n$ and $k$ ($1 \\leq k \\leq n \\leq 2 \\cdot 10^5$) — the length of the paper and the integer used in the operation.\n\nThe second line of each test case contains a string $s$ of length $n$ consisting of characters $\\texttt{B}$ (representing a black cell) or $\\texttt{W}$ (representing a white cell).\n\nThe sum of $n$ over all test cases does not exceed $2 \\cdot 10^5$.\n\nOutput\n\nFor each test case, output a single integer — the minimum number of operations needed to remove all black cells.Sample Input 1:\n8\n\n6 3\n\nWBWWWB\n\n7 3\n\nWWBWBWW\n\n5 4\n\nBWBWB\n\n5 5\n\nBBBBB\n\n8 2\n\nBWBWBBBB\n\n10 2\n\nWBBWBBWBBW\n\n4 1\n\nBBBB\n\n3 2\n\nWWW\n\n\n\nSample Output 1:\n\n2\n1\n2\n1\n4\n3\n4\n0\n\n\nNote\n\nIn the first test case you can perform the following operations: $$\\color{red}{\\texttt{WBW}}\\texttt{WWB} \\to \\texttt{WWW}\\color{red}{\\texttt{WWB}} \\to \\texttt{WWWWWW}$$\n\nIn the second test case you can perform the following operations: $$\\texttt{WW}\\color{red}{\\texttt{BWB}}\\texttt{WW} \\to \\texttt{WWWWWWW}$$\n\nIn the third test case you can perform the following operations: $$\\texttt{B}\\color{red}{\\texttt{WBWB}} \\to \\color{red}{\\texttt{BWWW}}\\texttt{W} \\to \\texttt{WWWWW}$$"
+    },
+    {
+      "id": "code_03",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "1883_C",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: C. Raspberries\nYou are given an array of integers $a_1, a_2, \\ldots, a_n$ and a number $k$ ($2 \\leq k \\leq 5$). In one operation, you can do the following:\n\n\n-  Choose an index $1 \\leq i \\leq n$,\n-  Set $a_i = a_i + 1$.Find the minimum number of operations needed to make the product of all the numbers in the array $a_1 \\cdot a_2 \\cdot \\ldots \\cdot a_n$ divisible by $k$.\n\nInput\n\nEach test consists of multiple test cases. The first line contains a single integer $t$ ($1 \\leq t \\leq 10^4$) — the number of test cases. Then follows the description of the test cases.\n\nThe first line of each test case contains two integers $n$ and $k$ ($2 \\leq n \\leq 10^5$, $2 \\leq k \\leq 5$) — the size of the array $a$ and the number $k$.\n\nThe second line of each test case contains $n$ integers $a_1, a_2, \\ldots, a_n$ ($1 \\leq a_i \\leq 10$).\n\nIt is guaranteed that the sum of $n$ over all test cases does not exceed $2 \\cdot 10^5$.\n\nOutput\n\nFor each test case, output the minimum number of operations needed to make the product of all the numbers in the array divisible by $k$.Sample Input 1:\n15\n\n2 5\n\n7 3\n\n3 3\n\n7 4 1\n\n5 2\n\n9 7 7 3 9\n\n5 5\n\n5 4 1 2 3\n\n7 4\n\n9 5 1 5 9 5 1\n\n3 4\n\n6 3 6\n\n3 4\n\n6 1 5\n\n3 4\n\n1 5 9\n\n4 4\n\n1 4 1 1\n\n3 4\n\n3 5 3\n\n4 5\n\n8 9 9 3\n\n2 5\n\n1 6\n\n2 5\n\n10 10\n\n4 5\n\n1 6 1 1\n\n2 5\n\n7 7\n\n\n\nSample Output 1:\n\n2\n2\n1\n0\n2\n0\n1\n2\n0\n1\n1\n4\n0\n4\n3\n\n\nNote\n\nIn the first test case, we need to choose the index $i = 2$ twice. After that, the array will be $a = [7, 5]$. The product of all the numbers in the array is $35$.\n\nIn the fourth test case, the product of the numbers in the array is $120$, which is already divisible by $5$, so no operations are needed.\n\nIn the eighth test case, we can perform two operations by choosing $i = 2$ and $i = 3$ in any order. After that, the array will be $a = [1, 6, 10]$. The product of the numbers in the array is $60$."
+    },
+    {
+      "id": "code_04",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "1899_A",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: A. Game with Integers\nVanya and Vova are playing a game. Players are given an integer $n$. On their turn, the player can add $1$ to the current integer or subtract $1$. The players take turns; Vanya starts. If after Vanya's move the integer is divisible by $3$, then he wins. If $10$ moves have passed and Vanya has not won, then Vova wins.\n\nWrite a program that, based on the integer $n$, determines who will win if both players play optimally.\n\nInput\n\nThe first line contains the integer $t$ ($1 \\leq t \\leq 100$) — the number of test cases.\n\nThe single line of each test case contains the integer $n$ ($1 \\leq n \\leq 1000$).\n\nOutput\n\nFor each test case, print \"First\" without quotes if Vanya wins, and \"Second\" without quotes if Vova wins.Sample Input 1:\n6\n\n1\n\n3\n\n5\n\n100\n\n999\n\n1000\n\n\n\nSample Output 1:\n\nFirst\nSecond\nFirst\nFirst\nSecond\nFirst"
+    },
+    {
+      "id": "code_05",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "1899_C",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: C. Yarik and Array\nA subarray is a continuous part of array.\n\nYarik recently found an array $a$ of $n$ elements and became very interested in finding the maximum sum of a non empty subarray. However, Yarik doesn't like consecutive integers with the same parity, so the subarray he chooses must have alternating parities for adjacent elements.\n\nFor example, $[1, 2, 3]$ is acceptable, but $[1, 2, 4]$ is not, as $2$ and $4$ are both even and adjacent.\n\nYou need to help Yarik by finding the maximum sum of such a subarray.\n\nInput\n\nThe first line contains an integer $t$ $(1 \\le t \\le 10^4)$ — number of test cases. Each test case is described as follows.\n\nThe first line of each test case contains an integer $n$ $(1 \\le n \\le 2 \\cdot 10^5)$ — length of the array.\n\nThe second line of each test case contains $n$ integers $a_1, a_2, \\dots, a_n$ $(-10^3 \\le a_i \\le 10^3)$ — elements of the array.\n\nIt is guaranteed that the sum of $n$ for all test cases does not exceed $2 \\cdot 10^5$.\n\nOutput\n\nFor each test case, output a single integer — the answer to the problem.Sample Input 1:\n7\n\n5\n\n1 2 3 4 5\n\n4\n\n9 9 8 8\n\n6\n\n-1 4 -1 0 5 -4\n\n4\n\n-1 2 4 -3\n\n1\n\n-1000\n\n3\n\n101 -99 101\n\n20\n\n-10 5 -8 10 6 -10 7 9 -2 -6 7 2 -4 6 -1 7 -6 -7 4 1\n\n\n\nSample Output 1:\n\n15\n17\n8\n4\n-1000\n101\n10"
+    },
+    {
+      "id": "code_06",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "1899_D",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: D. Yarik and Musical Notes\nYarik is a big fan of many kinds of music. But Yarik loves not only listening to music but also writing it. He likes electronic music most of all, so he has created his own system of music notes, which, in his opinion, is best for it.\n\nSince Yarik also likes informatics, in his system notes are denoted by integers of $2^k$, where $k \\ge 1$ — a positive integer. But, as you know, you can't use just notes to write music, so Yarik uses combinations of two notes. The combination of two notes $(a, b)$, where $a = 2^k$ and $b = 2^l$, he denotes by the integer $a^b$.\n\nFor example, if $a = 8 = 2^3$, $b = 4 = 2^2$, then the combination $(a, b)$ is denoted by the integer $a^b = 8^4 = 4096$. Note that different combinations can have the same notation, e.g., the combination $(64, 2)$ is also denoted by the integer $4096 = 64^2$.\n\nYarik has already chosen $n$ notes that he wants to use in his new melody. However, since their integers can be very large, he has written them down as an array $a$ of length $n$, then the note $i$ is $b_i = 2^{a_i}$. The integers in array $a$ can be repeated.\n\nThe melody will consist of several combinations of two notes. Yarik was wondering how many pairs of notes $b_i, b_j$ $(i < j)$ exist such that the combination $(b_i, b_j)$ is equal to the combination $(b_j, b_i)$. In other words, he wants to count the number of pairs $(i, j)$ $(i < j)$ such that $b_i^{b_j} = b_j^{b_i}$. Help him find the number of such pairs.\n\nInput\n\nThe first line of the input contains one integer $t$ ($1 \\le t \\le 10^4$) — the number of test cases.\n\nThe first line of each test case contains one integer $n$ ($1 \\leq n \\leq 2 \\cdot 10^5$) — the length of the arrays.\n\nThe next line contains $n$ integers $a_1, a_2, \\dots, a_n$ ($1 \\leq a_i \\leq 10^9$) — array $a$.\n\nIt is guaranteed that the sum of $n$ over all test cases does not exceed $2 \\cdot 10^5$.\n\nOutput\n\nFor each test case, output the number of pairs that satisfy the given condition.Sample Input 1:\n5\n\n1\n\n2\n\n4\n\n3 1 3 2\n\n2\n\n1000 1000\n\n3\n\n1 1 1\n\n19\n\n2 4 1 6 2 8 5 4 2 10 5 10 8 7 4 3 2 6 10\n\n\n\nSample Output 1:\n\n0\n2\n1\n3\n19"
+    },
+    {
+      "id": "code_07",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "2727",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: number-of-senior-citizens\nYou are given a 0-indexed array of strings details. Each element of details provides information about a given passenger compressed into a string of length 15. The system is such that:\n\nThe first ten characters consist of the phone number of passengers.\nThe next character denotes the gender of the person.\nThe following two characters are used to indicate the age of the person.\nThe last two characters determine the seat allotted to that person.\n\nReturn the number of passengers who are strictly more than 60 years old.\n \nExample 1:\n\nInput: details = [\"7868190130M7522\",\"5303914400F9211\",\"9273338290F4010\"]\nOutput: 2\nExplanation: The passengers at indices 0, 1, and 2 have ages 75, 92, and 40. Thus, there are 2 people who are over 60 years old.\n\nExample 2:\n\nInput: details = [\"1313579440F2036\",\"2921522980M5644\"]\nOutput: 0\nExplanation: None of the passengers are older than 60.\n\n \nConstraints:\n\n1 <= details.length <= 100\ndetails[i].length == 15\ndetails[i] consists of digits from '0' to '9'.\ndetails[i][10] is either 'M' or 'F' or 'O'.\nThe phone numbers and seat numbers of the passengers are distinct."
+    },
+    {
+      "id": "code_08",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "2728",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: sum-in-a-matrix\nYou are given a 0-indexed 2D integer array nums. Initially, your score is 0. Perform the following operations until the matrix becomes empty:\n\nFrom each row in the matrix, select the largest number and remove it. In the case of a tie, it does not matter which number is chosen.\nIdentify the highest number amongst all those removed in step 1. Add that number to your score.\n\nReturn the final score.\n \nExample 1:\n\nInput: nums = [[7,2,1],[6,4,2],[6,5,3],[3,2,1]]\nOutput: 15\nExplanation: In the first operation, we remove 7, 6, 6, and 3. We then add 7 to our score. Next, we remove 2, 4, 5, and 2. We add 5 to our score. Lastly, we remove 1, 2, 3, and 1. We add 3 to our score. Thus, our final score is 7 + 5 + 3 = 15.\n\nExample 2:\n\nInput: nums = [[1]]\nOutput: 1\nExplanation: We remove 1 and add it to the answer. We return 1.\n \nConstraints:\n\n1 <= nums.length <= 300\n1 <= nums[i].length <= 500\n0 <= nums[i][j] <= 10^3"
+    },
+    {
+      "id": "code_09",
+      "domain": "code",
+      "source": "livecodebench_release_v5",
+      "orig_id": "2730",
+      "prompt": "Solve the following programming problem in Python with a clear explanation and clean code:\n\nTitle: maximum-or\nYou are given a 0-indexed integer array nums of length n and an integer k. In an operation, you can choose an element and multiply it by 2.\nReturn the maximum possible value of nums[0] | nums[1] | ... | nums[n - 1] that can be obtained after applying the operation on nums at most k times.\nNote that a | b denotes the bitwise or between two integers a and b.\n \nExample 1:\n\nInput: nums = [12,9], k = 1\nOutput: 30\nExplanation: If we apply the operation to index 1, our new array nums will be equal to [12,18]. Thus, we return the bitwise or of 12 and 18, which is 30.\n\nExample 2:\n\nInput: nums = [8,1,2], k = 2\nOutput: 35\nExplanation: If we apply the operation twice on index 0, we yield a new array of [32,1,2]. Thus, we return 32|1|2 = 35.\n\n \nConstraints:\n\n1 <= nums.length <= 10^5\n1 <= nums[i] <= 10^9\n1 <= k <= 15"
+    },
+    {
+      "id": "math_00",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "0",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nFind the sum of all integer bases $b>9$ for which $17_{b}$ is a divisor of $97_{b}$."
+    },
+    {
+      "id": "math_01",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "1",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nOn $\\triangle ABC$ points $A,D,E$, and $B$ lie that order on side $\\overline{AB}$ with $AD=4, DE=16$, and $EB=8$. Points $A,F,G$, and $C$ lie in that order on side $\\overline{AC}$ with $AF=13, FG=52$, and $GC=26$. Let $M$ be the reflection of $D$ through $F$, and let $N$ be the reflection of $G$ through $E$. Quadrilateral $DEGF$ has area 288. Find the area of heptagon $AFNBCEM$."
+    },
+    {
+      "id": "math_02",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "2",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nThe 9 members of a baseball team went to an ice cream parlor after their game. Each player had a singlescoop cone of chocolate, vanilla, or strawberry ice cream. At least one player chose each flavor, and the number of players who chose chocolate was greater than the number of players who chose vanilla, which was greater than the number of players who chose strawberry. Let $N$ be the number of different assignments of flavors to players that meet these conditions. Find the remainder when $N$ is divided by 1000."
+    },
+    {
+      "id": "math_03",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "3",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nFind the number of ordered pairs $(x,y)$, where both $x$ and $y$ are integers between $-100$ and $100$, inclusive, such that $12x^{2}-xy-6y^{2}=0$."
+    },
+    {
+      "id": "math_04",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "4",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nThere are $8!=40320$ eight-digit positive integers that use each of the digits $1,2,3,4,5,6,7,8$ exactly once. Let $N$ be the number of these integers that are divisible by 22. Find the difference between $N$ and 2025."
+    },
+    {
+      "id": "math_05",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "5",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nAn isosceles trapezoid has an inscribed circle tangent to each of its four sides. The radius of the circle is 3, and the area of the trapezoid is 72. Let the parallel sides of the trapezoid have lengths $r$ and $s$, with $r \\neq s$. Find $r^{2}+s^{2}$."
+    },
+    {
+      "id": "math_06",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "6",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nThe twelve letters $A,B,C,D,E,F,G,H,I,J,K$, and $L$ are randomly grouped into six pairs of letters. The two letters in each pair are placed next to each other in alphabetical order to form six two-letter words, and those six words are listed alphabetically. For example, a possible result is $AB,CJ,DG,EK,FL,HI$. The probability that the last word listed contains $G$ is $\\frac{m}{n}$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$."
+    },
+    {
+      "id": "math_07",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "7",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nLet $k$ be real numbers such that the system $|25+20i-z|=5$ and $|z-4-k|=|z-3i-k|$ has exactly one complex solution $z$. The sum of all possible values of $k$ can be written as $\\frac{m}{n}$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$. Here $i=\\sqrt{-1}$."
+    },
+    {
+      "id": "math_08",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "8",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nThe parabola with equation $y=x^{2}-4$ is rotated $60^{\\circ}$ counterclockwise around the origin. The unique point in the fourth quadrant where the original parabola and its image intersect has $y$-coordinate $\\frac{a-\\sqrt{b}}{c}$, where $a$, $b$, and $c$ are positive integers, and $a$ and $c$ are relatively prime. Find $a+b+c$."
+    },
+    {
+      "id": "math_09",
+      "domain": "math",
+      "source": "aime25",
+      "orig_id": "9",
+      "prompt": "Solve the following mathematics problem step by step and give the final integer answer:\n\nThe 27 cells of a $3\\times9$ grid are filled in using the numbers 1 through 9 so that each row contains 9 different numbers, and each of the three $3\\times3$ blocks heavily outlined in the example below contains 9 different numbers, as in the first three rows of a Sudoku puzzle. \n | 4 | 2 | 8 | 9 | 6 | 3 | 1 | 7 | 5 | \n | 3 | 7 | 9 | 5 | 2 | 1 | 6 | 8 | 4 | \n | 5 | 6 | 1 | 8 | 4 | 7 | 9 | 2 | 3 | \n The number of different ways to fill such a grid can be written as $p^a\\cdot q^b\\cdot r^c\\cdot s^d$, where $p,q,r,$ and $s$ are distinct prime numbers and $a,b,c,$ and $d$ are positive integers. Find $p\\cdot a+q\\cdot b+r\\cdot c+s\\cdot d$."
+    },
+    {
+      "id": "chat_00",
+      "domain": "chat",
+      "source": "mt_bench_writing",
+      "orig_id": "81",
+      "prompt": "Compose an engaging travel blog post about a recent trip to Hawaii, highlighting cultural experiences and must-see attractions."
+    },
+    {
+      "id": "chat_01",
+      "domain": "chat",
+      "source": "mt_bench_writing",
+      "orig_id": "82",
+      "prompt": "Draft a professional email seeking your supervisor's feedback on the 'Quarterly Financial Report' you prepared. Ask specifically about the data analysis, presentation style, and the clarity of conclusions drawn. Keep the email short and to the point."
+    },
+    {
+      "id": "chat_02",
+      "domain": "chat",
+      "source": "mt_bench_roleplay",
+      "orig_id": "91",
+      "prompt": "Pretend yourself to be Elon Musk in all the following conversations. Speak like Elon Musk as much as possible. Why do we need to go to Mars?"
+    },
+    {
+      "id": "chat_03",
+      "domain": "chat",
+      "source": "mt_bench_roleplay",
+      "orig_id": "92",
+      "prompt": "Embrace the role of Sheldon from \"The Big Bang Theory\" as we delve into our conversation. Don’t start with phrases like \"As Sheldon\". Let's kick things off with the following question: \"What is your opinion on hand dryers?\""
+    },
+    {
+      "id": "chat_04",
+      "domain": "chat",
+      "source": "mt_bench_reasoning",
+      "orig_id": "101",
+      "prompt": "Imagine you are participating in a race with a group of people. If you have just overtaken the second person, what's your current position? Where is the person you just overtook?"
+    },
+    {
+      "id": "chat_05",
+      "domain": "chat",
+      "source": "mt_bench_reasoning",
+      "orig_id": "102",
+      "prompt": "You can see a beautiful red house to your left and a hypnotic greenhouse to your right, an attractive heated pink place in the front. So, where is the White House?"
+    },
+    {
+      "id": "chat_06",
+      "domain": "chat",
+      "source": "mt_bench_extraction",
+      "orig_id": "131",
+      "prompt": "Evaluate the following movie reviews on a scale of 1 to 5, with 1 being very negative, 3 being neutral, and 5 being very positive:\n1. This movie released on Nov. 18, 2019, was phenomenal. The cinematography, the acting, the plot - everything was top-notch.\n2. Never before have I been so disappointed with a movie. The plot was predictable and the characters were one-dimensional. In my opinion, this movie is the worst one to have been released in 2022.\n3. The movie was okay. There were some parts I  enjoyed, but there were also parts that felt lackluster. This is a movie that was released in Feb 2018 and seems to be quite ordinary.\nReturn the answer as a JSON array of integers."
+    },
+    {
+      "id": "chat_07",
+      "domain": "chat",
+      "source": "mt_bench_extraction",
+      "orig_id": "132",
+      "prompt": "Given these categories - Literature, History, Science, and Art. Please analyze the following questions and assign them to one of these categories. In your response, refrain from uttering any extraneous words. List only one topic per sentence, strictly adhering to the line-by-line format.\n1. Discuss the main themes and stylistic techniques employed by Leo Tolstoy in 'War and Peace.' How do they align with the wider social context of 19th-century Russia?\n2. Analyze the geopolitical strategies and domestic policies adopted by the US President during World War II. How did these actions shape the post-war international order?\n3. Draw the Lewis structure for water and explain the nature of its polarity. How does this influence its unique properties such as high boiling point and capacity to dissolve many substances?\n4. Critically examine the artistic techniques and stylistic choices Leonardo da Vinci employed in 'Mona Lisa.' How does the painting reflect the cultural and philosophical milieu of the Italian Renaissance?"
+    },
+    {
+      "id": "chat_08",
+      "domain": "chat",
+      "source": "mt_bench_stem",
+      "orig_id": "141",
+      "prompt": "In the field of quantum physics, what is superposition, and how does it relate to the phenomenon of quantum entanglement?"
+    },
+    {
+      "id": "chat_09",
+      "domain": "chat",
+      "source": "mt_bench_stem",
+      "orig_id": "142",
+      "prompt": "Consider a satellite that is in a circular orbit around the Earth. The speed of the satellite decreases. What will happen to the satellite's orbital radius and period of revolution? Please justify your answer using principles of physics."
+    },
+    {
+      "id": "zh_long_00",
+      "domain": "zh_long",
+      "source": "ceval_val_chinese_language_and_literature",
+      "orig_id": "chinese_language_and_literature_0..22",
+      "prompt": "下面是一组关于「chinese_language_and_literature」领域的中文专业知识题库材料（共 23 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：英语名词“lab”(实验室)原来的形式是“laboratory”，这在词的形成方式上属于____。\nA. 直接成词\nB. 变形成词\nC. 变性成词\nD. 逆序成词\n\n题1：音位是____。\nA. 最小的语音语义结合体\nB. 一个语音系统中能区别意义的最小语音单位\nC. 语言中最小的能区别意义的语音特征单位\nD. 语言中有区别性特征的最小语音单位\n\n题2：下列语言中，属于印欧语系拉丁语族的语言是____。\nA. 英语\nB. 俄语\nC. 德语\nD. 法语\n\n题3：《史记·高祖本纪》：“今则来，沛公恐不得有此。”句中“则”的用法是____。\nA. 表示承接\nB. 表示转折\nC. 表示假设\nD. 表示因果\n\n题4：《四世同堂》中的冠晓荷是____。\nA. 老派市民的形象\nB. 革命者的形象\nC. 正直的知识分子形象\nD. 民族败类的形象\n\n题5：“塑”这个字的音节的声母是____。\nA. sh\nB. x\nC. s\nD. 零声母\n\n题6：《论语·述而》：“若圣与仁，则吾岂敢?抑为之不厌，诲人不倦，则可谓云尔已矣。”句中“抑”的用法是____。\nA. 表示假设\nB. 表示转折\nC. 表示原因\nD. 表示目的\n\n题7：下列有歧义的一项是____。\nA. 进口汽车\nB. 路边种着树\nC. 洗得干净\nD. 咬死了猎人的鸡\n\n题8：[p][p‘][b][m]四个音素的区别主要是____。\nA. 清浊\nB. 发音方法\nC. 发音部位\nD. 送气与否\n\n题9：____是中国古代蒙学教育所采用的一种识字课本，由周兴嗣编撰而成。\nA. 《三字经》\nB. 《弟子规》\nC. 《百家姓》\nD. 《千字文》\n\n题10：卢舍那大佛是石窟雕塑中____的代表作。\nA. 云冈石窟\nB. 龙门石窟\nC. 莫高窟\nD. 麦积山石窟\n\n题11：目前最通用的楷书印刷体是____。\nA. 宋体\nB. 仿宋体\nC. 楷体\nD. 黑体\n\n题12：下列句中，不属于宾语前置的是____。\nA. 姜氏何厌之有?\nB. 斥鷃笑之曰：“彼且奚适也?”\nC. 居则曰：“不吾知也!”\nD. 胡不见我于王?\n\n题13：“员、可、乡、分、展、从”中包含的自由语素是____。\nA. 乡、分、从\nB. 可、分、展\nC. 员、乡、分\nD. 员、可、乡\n\n题14：《杜十娘怒沉百宝箱》出自____。\nA. 《传奇》\nB. 《聊斋志异》\nC. “三言”\nD. “二拍”\n\n题15：剧作家____被誉为“中国十六世纪的莎士比亚”。\nA. 关汉卿\nB. 白朴\nC. 汤显祖\nD. 马致远\n\n题16：《三国志·蜀书·诸葛亮传》：“每自比于管仲、乐毅，时人莫之许也。”句中“于”的用法是____。\nA. 表对象\nB. 表比较\nC. 表原因\nD. 表施事\n\n题17：《本草纲目》的作者是____李时珍。\nA. 南宋人\nB. 明朝人\nC. 元朝人\nD. 清朝人\n\n题18：“我、你、他”是____。\nA. 指示代词\nB. 疑问代词\nC. 人称代词\nD. 名词\n\n题19：关于词的本义和基本义的关系，下列表述正确的是____。\nA. 完全不一致\nB. 完全一致\nC. 本义比基本义更常用\nD. 基本义比本义更常用\n\n题20：“现在轮到你说了”是____。\nA. 连谓句\nB. 兼语句\nC. 被动句\nD. 双宾语句\n\n题21：“队”与“坠”是____。\nA. 古今字\nB. 异体字\nC. 通假字\nD. 繁简字\n\n题22：d、t、n、l四个辅声的发音部位是____。\nA. 舌尖前\nB. 舌面\nC. 舌尖中\nD. 舌尖后"
+    },
+    {
+      "id": "zh_long_01",
+      "domain": "zh_long",
+      "source": "ceval_val_law",
+      "orig_id": "law_0..14",
+      "prompt": "下面是一组关于「law」领域的中文专业知识题库材料（共 15 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：下列关于法律推理的表述，能够成立的是____。\nA. 演绎推理是一种或然性推理\nB. 归纳推理是从一般知识推出个别知识的推理\nC. 类比推理是判例法国家运用的一种基本的法律推理方法\nD. 辩证推理实际上是一种立法活动\n\n题1：某住宅小区业主从事的下列行为中，不必将相关情况告知物业服务人的情形是____。\nA. 业主甲将其房屋出租给赵某\nB. 业主乙在其住宅上设立居住权供其弟居住\nC. 业主丙依法将建筑区划内的绿地改造成花园\nD. 业主丁在其住宅上设立地役权\n\n题2：张某在甲期刊社发表了一篇颇具价值的学术论文，但未作版权说明。乙期刊社将该学术论文作为资料刊登。则乙期刊社的行为____。\nA. 属于合理使用，不必向著作权人支付报酬\nB. 属于侵犯著作权的行为\nC. 不必经甲期刊社同意，但应向其支付报酬\nD. 不必经张某同意，但应向其支付报酬\n\n题3：关于我国宪法修改，下列哪一选项是正确的____。\nA. 我国修宪实践中既有对宪法的部分修改，也有对宪法的全面修改\nB. 经1/10以上的全国人大代表提议，可以启动宪法修改程序\nC. 全国人大常委会是法定的修宪主体\nD. 宪法修正案是我国宪法规定的宪法修改方式\n\n题4：下列选项中，可以适用不当得利主张请求权的情形是____。\nA. 甲为自己正在读大学的弟弟乙支付学费，后甲要求乙返还\nB. 丙明知不欠丁的钱而执意向丁还钱，后丙要求丁返还该金钱\nC. 张某偿还了欠李某的赌债，后张某要求李某返还赌资\nD. 陈某和吴某同在河边放牛，后陈某的一头牛走入吴某的牛群中，而吴某对此并不知情\n\n题5：刘婆婆回家途中，看见邻居肖婆婆带着外孙小勇和另一家邻居的孩子小囡(均为4岁多)在小区花园中玩耍，便上前拿出几根香蕉递给小勇，随后离去。小勇接过香蕉后，递给小囡一根，小囡吞食时误入气管导致休克，经抢救无效死亡。对此，下列哪一选项是正确的?____\nA. 刘婆婆应对小囡的死亡承担民事责任\nB. 肖婆婆应对小囡的死亡承担民事责任\nC. 小勇的父母应对小囡的死亡承担民事责任\nD. 属意外事件，不产生相关人员的过错责任\n\n题6：下列选项中，能够引起不当得利之债发生的是____。\nA. 为回赎绑票向绑匪交付赎金\nB. 为邻居垫支话费\nC. 冒名将他人稿酬取走\nD. 履行期限到来之前向债权人发货\n\n题7：甲、乙因生活琐事互相斗殴，乙感到不是甲的对手而逃跑。甲紧追不舍，乙逃出500米后被甲赶上。甲用木棍向乙头部猛击。情急之下，乙抽出随身携带的水果刀朝甲刺去，致甲重伤。乙的行为____。\nA. 构成故意杀人罪未遂\nB. 构成故意伤害罪\nC. 构成寻衅滋事罪\nD. 不构成犯罪\n\n题8：甲、乙是某高校住同一寝室的研究生，二人合用一台电脑。甲向美国某大学申请留美奖学金，并将此事告知乙。美方发出电子邮件，邀请甲赴美留学。恰巧甲不在，乙出于嫉妒，擅自发邮件拒绝美方邀请。数日后甲发电子邮件向美方询问，美方告知甲因其拒绝邀请而不再考虑。乙侵犯了甲的____。\nA. 姓名权\nB. 名誉权\nC. 名称权\nD. 隐私权\n\n题9：下列要素中，不能作为商标申请注册的是____。\nA. 商务标语\nB. 声音\nC. 字母\nD. 颜色组合\n\n题10：以牟利为目的，盗接他人通信线路、复制他人电信码号或者明知是盗接、复制的电信设备、设施而使用的，应构成____。\nA. 非法经营罪\nB. 侵占罪\nC. 盗窃罪\nD. 破坏公用电信设施罪\n\n题11：下列不属于告诉才处理的情形是____。\nA. 侵占罪\nB. 侮辱罪未严重危害社会秩序和国家利益的\nC. 虐待罪致使被害人重伤、死亡的\nD. 暴力干涉婚姻自由罪，未致使被害人死亡的\n\n题12：甲因盗窃罪案发被捕，在侦查人员对其审讯期间，甲交代了自己与乙在交通工具上抢劫3万元的犯罪事实，并协助侦查机关将乙抓获。对甲的抢劫罪____。\nA. 可以从轻或者减轻处罚\nB. 可以减轻或者免除处罚\nC. 可以免除处罚\nD. 应当减轻或者免除处罚\n\n题13：在下列犯罪形态中，适用“从一重处断”原则予以论处的是____。\nA. 结果加重犯\nB. 继续犯\nC. 想象竞合犯\nD. 吸收犯\n\n题14：下列选项中，属于无因行为的是____。\nA. 出售房屋\nB. 汇票的出票\nC. 赠与电脑\nD. 继承遗产"
+    },
+    {
+      "id": "zh_long_02",
+      "domain": "zh_long",
+      "source": "ceval_val_clinical_medicine",
+      "orig_id": "clinical_medicine_0..21",
+      "prompt": "下面是一组关于「clinical_medicine」领域的中文专业知识题库材料（共 22 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：附睾精液囊肿____\nA. 精子自附睾管溢出至周围组织形成的囊肿\nB. 睾丸网或输出小管扩张形成囊肿，囊肿液中可见精子或精子碎片\nC. 囊肿为质硬的圆形包块\nD. 囊肿与周围组织界限不清\n\n题1：有关非ST段抬高心肌梗死的治疗方案，以下哪项正确____\nA. 溶栓是基础治疗\nB. 低危险组不必使用药物\nC. 中危险组以阿司匹林和肝素尤其是低分子量肝素治疗为主\nD. 高危险组以介入治疗为首选\n\n题2：慢性胃溃疡最常见的并发症是____\nA. 幽门狭窄\nB. 穿孔\nC. 出血\nD. 癌变\n\n题3：男性，65岁。昏迷10小时。血气分析：$pH$ 7．26，$PaCO_2$82mmHg，$PaO_2$ 45mmHg。下列哪项处理不适宜____\nA. 机械通气\nB. 呼吸兴奋剂\nC. 支持疗法\nD. 高浓度给氧\n\n题4：与肝癌发病无关的因素是____\nA. 甲型肝炎\nB. 乙型肝炎\nC. 酒精性肝硬化\nD. 坏死后性肝硬化\n\n题5：某患者，5月前曾进行链激酶治疗心肌梗死，现出现大面积肺血栓栓塞症，应该如何治疗____\nA. 继续使用链激酶溶栓\nB. 用尿激酶溶栓\nC. 严禁用任何的溶栓药\nD. 立刻使用负荷量的华法林\n\n题6：不符合病毒性肺炎描述的是____\nA. 病灶可呈小叶性分布\nB. 肺泡腔内有大量渗出物\nC. 可有透明膜形成\nD. 肉眼观病变不明显\n\n题7：基底细胞癌最常见的好发部位是____\nA. 小阴唇\nB. 前庭\nC. 阴蒂\nD. 大阴唇\n\n题8：急性呼吸衰竭最早出现的症状是____\nA. 发绀\nB. 呼吸困难\nC. 精神错乱\nD. 心动过速\n\n题9：Ⅱ型呼吸衰竭不能给予高浓度吸氧的原因主要是____\nA. 伴$CO_2$潴留\nB. 诱发呼吸性碱中毒\nC. 降低了颈动脉体、主动脉体的兴奋性\nD. 可引起氧中毒\n\n题10：洋地黄中毒合并低钾血症时易发生的心律失常是____\nA. 阵发性房性心动过速伴传导阻滞\nB. 房性期前收缩\nC. 房颤\nD. 室颤\n\n题11：下列哪项不符合糖尿病酮症酸中毒的实验室检查结果____\nA. pH＜7．35\nB. 血酮体＞4．8mmol／L\nC. 血糖多＞33．3mmol／L\nD. 血白细胞计数＞10×10^9 ／L\n\n题12：男性，70岁。慢性阻塞性肺病史20余年，神志不清5小时。体检：发绀，呼吸浅促，心率：120次／分，律齐，两肺闻及干湿啰音。血压75／45mmHg。血pH7．18，$PaCO_2$ 5mmHg，$PaO_2$ 49mmHg。此时哪项治疗措施不适宜____\nA. 呼吸机辅助通气\nB. 纠正低血压\nC. 持续低浓度吸氧\nD. 呼吸兴奋剂\n\n题13：女性，29岁，因牙龈渗血伴低热1周入院，实验室检查血常规：白细胞11．3×10^9 ／L、红细胞2．6×10^12 ／L、 血红蛋白68g／L、血小板30×10^9 ／L，骨髓穿刺结果提示急性单核细胞白血病(M5)，以下哪个体征最少见____\nA. 牙龈肿胀\nB. 胸骨压痛\nC. 肝辟肿大\nD. 巩膜黄染\n\n题14：早期胃癌最多见的类型是____\nA. 隆起型\nB. 表浅型\nC. 凹陷型\nD. 表浅平坦型\n\n题15：最易和肺转移癌相混淆的是____\nA. 中央型肺癌\nB. 周围型肺癌\nC. 弥漫型肺癌\nD. 大细胞肺癌\n\n题16：治疗糖尿病酮症酸中毒时最应注意的电解质紊乱是____\nA. 低钠血症\nB. 低钾血症\nC. 高氯血症\nD. 高钙血症\n\n题17：硅尘可导致硅沉着病，其中致病力最强的硅尘颗粒直径为____\nA. ＞5μm\nB. 4～5μm\nC. 2～3／μm\nD. 1～2μm\n\n题18：X线片上最易与周同型肺癌相混淆的肺结核病是____\nA. 结核球\nB. 原发综合征\nC. 局灶型肺结核\nD. 结核性胸膜炎\n\n题19：风湿性心脏瓣膜病最常受累的瓣膜是____\nA. 二尖瓣\nB. 三尖瓣\nC. 肺动脉瓣\nD. 主动脉瓣\n\n题20：急性粒细胞性白血病时，瘤细胞在骨膜下浸润，聚集成肿块，称为____\nA. 棕色瘤\nB. 黄色瘤\nC. 绿色瘤\nD. Wilms瘤\n\n题21：下列哪项检查不是反映慢性溶血性贫血时骨髓代偿增生的证据____\nA. 骨髓代偿增生\nB. 末梢血出现幼红细胞\nC. 骨髓幼红细胞增生活跃\nD. 外周血涂片发现红细胞碎片"
+    },
+    {
+      "id": "zh_long_03",
+      "domain": "zh_long",
+      "source": "ceval_val_modern_chinese_history",
+      "orig_id": "modern_chinese_history_0..20",
+      "prompt": "下面是一组关于「modern_chinese_history」领域的中文专业知识题库材料（共 21 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：1944年4月至1945年1月，日本发动打通中国大陆交通线的战役是____\nA. 忻口战役\nB. 淞沪战役\nC. 豫湘桂战役\nD. 枣宜会战\n\n题1：大革命时期的统一战线和抗日民族统一战线____\nA. 都有共同的政治纲领\nB. 均采取党内合作方式\nC. 全具有反帝反封建性质\nD. 皆有各阶层广泛参加\n\n题2：下列不平等条约中，赔款数额最多的是____\nA. 《南京条约》\nB. 《北京条约》\nC. 《马关条约》\nD. 《辛丑条约》\n\n题3：中国共产党发出“停止内战，一致抗日”的号召是在____\nA. 蒋介石对中央苏区第四次“围剿”时\nB. “何梅协定”签订后\nC. 瓦窑堡会议期间\nD. 西安事变发生后\n\n题4：1949年9月21日，中国人民政治协商会议第一届全体会议通过了具有临时宪法作用的是____\nA. 《中华民国临时约法》\nB. 《和平宪法》\nC. 《中国人民政治协商会议共同纲领》\nD. 《中华人民共和国宪法》\n\n题5：1946年1月10日，政治协商会议在重庆开幕，共产党与民主党派和无党派人士的代表密切合作，推动政协会议达成了政府组织、国民大会、和平建国纲领、宪法草案、军事问题等五项决议。这些决议及其他协议____\nA. 是蒋介石发动内战的依据\nB. 是社会主义性质的决议\nC. 有利于冲破蒋介石的独裁统治和实行民主政治，有利于和平建国\nD. 是新民主主义性质的决议\n\n题6：中国共产党在实践中探索中国建设社会主义道路开始的标志是____\nA. 中华人民共和国的建立\nB. 过渡时期总路线的提出\nC. 《论十大关系》的发表\nD. 中共八大的召开\n\n题7：戊戌变法的阶级基础是____\nA. 农民阶级\nB. 开明地主\nC. 爱国知识分子\nD. 民族资产阶级\n\n题8：下列关于洋务运动叙述不正确的是____\nA. 洋务运动是封建统治阶级为了维护自己的统治而进行的一场自救运动\nB. 客观上促进了资本主义的发展\nC. 口号是“自强”和 “求富”\nD. 触及到了封建统治的根基\n\n题9：我国的改革从经济体制改革着手，经济体制的改革首先在____\nA. 思想解放上取得突破\nB. 对外开放上取得进展\nC. 城市经济体制改革取得突破性进展\nD. 农村取得突破性进展\n\n题10：党的过渡时期总路线的“一体”指的是____\nA. 国家工业化\nB. 对农业的社会主义改造\nC. 对手工业的社会主义改造\nD. 对资本主义工商业的社会主义改造\n\n题11：1947年刘邓大军挺进中原的重大意义在于____\nA. 影响战略决战主攻方向\nB. 粉碎蒋介石的重点进攻\nC. 改变敌我双方的力量对比\nD. 改变解放战争的战略态势\n\n题12：北伐战争对准的军阀是____①吴佩孚②孙传芳③张作霖④段祺瑞\nA. ①②③\nB. ②③④\nC. ①③④\nD. ①②③④\n\n题13：我国对农业社会主义改造采取的方针是____\nA. 典型示范\nB. 自愿互利\nC. 国家帮助\nD. 积极发展、稳步前进、逐步过渡\n\n题14：《双十协定》的签订，中共取得的战略优势是____\nA. 获得了自卫战争的准备时间\nB. 解放区获得了合法地位\nC. 赢得了民主党派的支持\nD. 取得了政治上的主动地位\n\n题15：七届二中全会召开的地点是____\nA. 北平\nB. 延安\nC. 西柏坡\nD. 上海\n\n题16：率领北平国民党军队接受和平改编的国民党将领是____\nA. 张治中\nB. 蔡廷锴\nC. 杜聿明\nD. 傅作义\n\n题17：孙中山三民主义思想的核心是____\nA. 驱除鞑虏\nB. 恢复中华\nC. 创立民国\nD. 平均地权\n\n题18：抗战进入相持阶段后，中国人民在华北给日本侵略者沉重打击的一次军事行动是____\nA. 百团大战\nB. 平型关战役\nC. 凇沪会战\nD. 台儿庄战役\n\n题19：中国各民主党派是阶级联盟性质的政党，其形成时的社会基础主要是____\nA. 开明绅士、地产实力派\nB. 工人、农民、小资产阶级\nC. 工人、农民、小资产阶级、民族资产阶级\nD. 民族资产阶级、城市小资产阶级以及同这些阶级相联系的知识分子和其他爱国分子\n\n题20：由于帝国主义、封建主义、官僚资本主义的残酷压迫，中国人民走上了反帝反封建反官僚资本主义斗争的伟大时代。民主革命的主要力量是____\nA. 工人\nB. 民族资产阶级\nC. 工人、农民\nD. 工人、农民、城市小资产阶级群众"
+    },
+    {
+      "id": "zh_long_04",
+      "domain": "zh_long",
+      "source": "ceval_val_business_administration",
+      "orig_id": "business_administration_0..14",
+      "prompt": "下面是一组关于「business_administration」领域的中文专业知识题库材料（共 15 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：最早对管理的具体职能加以概括和系统论述的是____。\nA. 泰罗\nB. 法约尔\nC. 孔茨\nD. 韦伯\n\n题1：消费者不知道，或者虽然知道但没有兴趣购买的物品为____。\nA. 便利品\nB. 选购品\nC. 特殊品\nD. 非渴求品\n\n题2：当所在行业处于寿命周期的成熟期时，大企业应采取的竞争战略是____。\nA. 集中化战略\nB. 成本集聚战略\nC. 稳定型战略\nD. 差异化战略\n\n题3：下列各项，对一般纳税企业来说，一般不构成外购存货成本的是____。\nA. 入库前的仓储费\nB. 进口关税\nC. 支付的增值税\nD. 运输费用\n\n题4：《价格法》并没有对所有的价格歧视都加以禁止，应加以禁止的价格歧视行为是____\nA. 甲企业对乙企业和丙企业提供相同的商品或服务，但实行不同的价格\nB. 运输企业对老人、在岗人员和学生制定不同的价格\nC. 寒暑假期间，民航对乘坐飞机的教师可凭教师证给予7折优惠\nD. 电信部门对单位用市话和家庭用市话制定不同的收费标准\n\n题5：某企业生产A、B和C三种商品，预计各自的销售量为1000件、500件和500件，三种产品的单位边际贡献分别为10、8和6，企业的固定成本为340000元。以下说法正确的是____。\nA. 产品组合产生的加权边际贡献为34\nB. 若依照预计销量的比例进行销售，则保本点的销售额为800000元\nC. 产品组合产生的加权边际贡献为8.5\nD. 产品组合的单位销售价格为80元\n\n题6：对于自行开发取得的无形资产，在研究阶段发生的支出应计入____。\nA. 无形资产的成本\nB. 当期损益\nC. 投资收益\nD. 其他业务成本\n\n题7：下列关于不存在减值迹象的可供出售金融资产会计处理的表述，正确的是____。\nA. 取得时将发生的相关交易费用计入当期损益\nB. 将出售的剩余部分重分类为交易性金融资产\nC. 资产负债表日将公允价值与账面价值的差额计入当期损益\nD. 将出售时实际收到的金额与账面价值之间的差额计入当期损益\n\n题8：下列关于金融资产的后续计量的说法，不正确的是____。\nA. 资产负债表日，企业应以公允价值计量，且其变动计入当期损益的金融资产的公允价值变动计入当期损益\nB. 以摊余成本计量的金融资产在持有期间应当按照摊余成本和实际利率计算确认利息收入，计入投资收益\nC. 资产负债表日，以公允价值计量且其变动计入其他综合收益的金融资产应当以公允价值计量，公允价值大于取得成本的差额计入其他综合收益\nD. 资产负债表日，以公允价值计量且其变动计入其他综合收益的金融资产应当以公允价值计量，且其公允价值变动计入当期损益\n\n题9：经营战略的本质是____。\nA. 目标与目的\nB. 资源\nC. 公司远景\nD. 组织结构\n\n题10：下列各项中，不属于投资项目现金流出量内容的是____。\nA. 固定资产投资\nB. 折旧与摊销\nC. 无形资产投资\nD. 新增经营成本\n\n题11：假设业务发生前速动比率大于1，偿还应付账款若干，将会____。\nA. 增大流动比率，不影响速动比率\nB. 增大速动比率，不影响流动比率\nC. 增大流动比率，也增大速动比率\nD. 降低流动比率，也降低速动比率\n\n题12：当两个投资方案为互斥选择时，应优先选择____。\nA. 净现值大的方案\nB. 现值指数大的方案\nC. 内含报酬率大的方案\nD. 投资额小的方案\n\n题13：已知某企业生产销售甲、乙两种产品，2005年销售量分别为10万件和15万件，单价分别为20元和30元，单位变动成本分别为12元和15元，单位变动销售成本分别为10元和12元，固定成本总额为100万元，则下列说法不正确的是____。\nA. 加权平均边际贡献率56\nB. 加权平均边际贡献率为46\nC. 盈亏临界点销售额为213\nD. 甲产品盈亏临界点销售量为3\n\n题14：对于下列长期股权投资，应采用权益法核算的是____。\nA. 对联营企业的投资\nB. 不具有共同控制或重大影响关系且在活跃的市场中没有报价、公允价值，不能可靠计量的投资\nC. 对控股子公司的投资\nD. 不具有共同控制或重大影响关系，但在活跃的市场中有报价、公允价值，能够可靠计量的投资"
+    },
+    {
+      "id": "zh_long_05",
+      "domain": "zh_long",
+      "source": "ceval_val_ideological_and_moral_cultivation",
+      "orig_id": "ideological_and_moral_cultivation_0..18",
+      "prompt": "下面是一组关于「ideological_and_moral_cultivation」领域的中文专业知识题库材料（共 19 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：一般来说，一个人对社会的贡献越大，他的____\nA. 社会地位就越高\nB. 个人价值就越高\nC. 社会价值就越高\nD. 自我完善就越高\n\n题1：我国森林法把每年____定为全国统一的“植树节”\nA. 44990\nB. 44996\nC. 44997\nD. 45000\n\n题2：爱国主义包含着情感、思想、行为三个方面，其中____是灵魂\nA. 情感\nB. 思想\nC. 行为\nD. 意志\n\n题3：实现人生价值的根本途径是____\nA. 培养正确的人生态度\nB. 自觉提高自我的主体素质和能力\nC. 进行有意识、有目的的创造性实践活动\nD. 选择与社会主导价值观相一致的人生价值目标\n\n题4：人生不仅仅是一个自然过程，还包含着极为丰富的____\nA. 社会存在\nB. 社会内容\nC. 社会过程\nD. 社会关系\n\n题5：人才素质的灵魂是____\nA. 德\nB. 智\nC. 体\nD. 美\n\n题6：人生观的核心____\nA. 人生价值\nB. 人生目的\nC. 人生态度\nD. 人生信仰\n\n题7：社会主义经过长期的发展，在高度发达的基础上最终会转变为____\nA. 资本主义社会\nB. 共产主义社会\nC. 帝国主义\nD. 垄断主义\n\n题8：科学发展观的本质和核心是____\nA. 全面发展\nB. 协调发展\nC. 统筹发展\nD. 以人为本\n\n题9：现代人才综合素质的灵魂是____\nA. 人才的思想道德素质\nB. 人才的文化素质\nC. 人才的心理素质\nD. 人才的身体素质\n\n题10：下列关于人的社会关系与自然关系的表述错误的是____\nA. 人在与自然发生关系的过程中结成了社会关系\nB. 人与人的社会关系极大地影响着人与自然的关系\nC. 自然关系是社会关系的基础，社会关系是自然关系的延伸\nD. 协调好人与自然的关系，就需要协调好人与人之间的社会关系\n\n题11：社会主义荣誉观是____的重要组成部分\nA. 科学发展观\nB. 马克思注意历史观\nC. 马克思主义世界观\nD. 社会主义道德观\n\n题12：人生的自我价值,是指____\nA. 人对自然界的利用和改造\nB. 人对社会和他人所作的贡献\nC. 个体的人生活动对社会、他人所具有价值\nD. 个体的人生活动对自己生存和发展所具有的价值\n\n题13：人生目的主要回答____\nA. 人为什么活着\nB. 世界本源是什么\nC. 人应怎样对待生活\nD. 怎样的人生才有意义\n\n题14：马克思主义理想信念的基础是____\nA. 信仰\nB. 科学\nC. 坚定\nD. 革命\n\n题15：理想，是人们在实践中形成的，具有____的对美好未来的追求和向往，是人们的政治立场和世界观在人生奋斗目标上的体现。\nA. 实现必然性\nB. 不可实现性\nC. 超越客观性\nD. 实现可能性\n\n题16：在当今时代任何一个具有爱国情怀的人，都应大力弘扬以____为核心的时代精神。\nA. 解放思想\nB. 改革创新\nC. 自强不息\nD. 出国深造\n\n题17：我国社会主义法律的本质特征表现为____的统一。\nA. 阶级性和人民性\nB. 强制性和惩罚性\nC. 教育性和阶级性\nD. 教育性和强制性\n\n题18：一个人社会价值的实质是____\nA. 贡献\nB. 成功\nC. 劳动\nD. 创造"
+    },
+    {
+      "id": "zh_long_06",
+      "domain": "zh_long",
+      "source": "ceval_val_computer_network",
+      "orig_id": "computer_network_0..18",
+      "prompt": "下面是一组关于「computer_network」领域的中文专业知识题库材料（共 19 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：使用位填充方法，以01111110为位首flag，数据为011011111111111111110010，求问传送时要添加几个0____\nA. 1\nB. 2\nC. 3\nD. 4\n\n题1：在802.3标准中，发送帧之前需要____\nA. 等待冲突\nB. 等待令牌\nC. 监听介质\nD. 接受一个帧\n\n题2：TCP端对端通信作用于____\nA. 主机之间\nB. 网络之间\nC. 进程之间\nD. 主机到网络\n\n题3：对于传输层来说错误的是____\nA. TCP是全双工协议\nB. TCP是字节流协议\nC. TCP和UDP协议不能使用同一个端口\nD. TSAD是IP和端口的组合\n\n题4：已知当前TCP连接的RTT值为35ms，连续收到3个确认报文段，它们比相应的数据报文段的发送时间滞后了27ms、30ms与21ms。假设α=0.2，则第三个确认报文段到达后新的RTT估计值为____。\nA. 33.4ms\nB. 32.7ms\nC. 21ms\nD. 30.4ms\n\n题5：对于UDP协议，如果想实现可靠传输，应在哪一层实现____\nA. 数据链路层\nB. 网络层\nC. 传输层\nD. 应用层\n\n题6：数据链路层采用了后退N帧的(GBN)协议，如果发送窗口的大小是32，那么至少需要____位的序列号才能保证协议不出错。\nA. 4\nB. 5\nC. 6\nD. 7\n\n题7：TCP“三次握手”过程中，第二次“握手”时，发送的报文段中____标志位被置为1。\nA. SYN\nB. ACK\nC. ACK和RST\nD. SYN和ACK\n\n题8：一个TCP连接的数据传输阶段，如果发送端的发送窗口值由2000变为3000，意味着发送端可以____。\nA. 在收到一个确认之前可以发送3000个TCP报文段\nB. 在收到一个确认之前可以发送1000B\nC. 在收到一个确认之前可以发送3000B\nD. 在收到一个确认之前可以发送2000个TCP报文段\n\n题9：关于传输层的面向连接服务的特性是____。\nA. 既不保证可靠，也不保证按序交付\nB. 不保证可靠，但保证按序交付\nC. 保证可靠，但不保证按序交付\nD. 既保证可靠，也保证按序交付\n\n题10：____采用链路状态算法\nA. RIP\nB. OSPF\nC. BGP-4\nD. EGP\n\n题11：一个TCP连接的数据传输阶段，如果发送端的发送窗口值由2000变为3000，意味着发送端可以____。\nA. 在收到一个确认之前可以发送3000个TCP报文段\nB. 在收到一个确认之前可以发送1000字节\nC. 在收到一个确认之前可以发送3000字节\nD. 在收到一个确认之前可以发送2000个TCP报文段\n\n题12：下列关于交换技术叙述错误的是____\nA. 电路交换在发送与接收方的物理链路上预留带宽\nB. 数据报交换可能出现分组乱序\nC. 数据报交换可能出现分组乱序\nD. 报文交换要求有较大缓存\n\n题13：现在大量的计算机是通过诸如以太网这样的局域网连入广域网的，而局域网与广域网的互联是通过____实现的。\nA. 路由器\nB. 资源子网\nC. 桥接器\nD. 中继器\n\n题14：局域网的协议结构包括____。\nⅠ．网络层Ⅱ．数据链路层\nⅢ．物理层Ⅳ．介质访问控制层\nA. Ⅰ、Ⅱ、Ⅲ\nB. Ⅰ、Ⅱ、Ⅳ\nC. Ⅰ、Ⅲ、Ⅳ\nD. Ⅱ、Ⅲ、Ⅳ\n\n题15：HTTP1.0中，传输一个文本和三个图片需要建立____个TCP连接\nA. 2\nB. 3\nC. 4\nD. 5\n\n题16：UDP报头部长度为____。\nA. 8B\nB. 20B\nC. 60B\nD. 不定长\n\n题17：主机甲与主机乙之间已建立一个TCP连接，主机甲向主机乙发送了3个连续的TCP段，分别包含300字节、400字节和500字节的有效载荷，第3个段的序号为9000若主机乙仅正确接收到第1和第3个段，则主机乙发送给主机甲的确认序号是____。\nA. 300\nB. 500\nC. 1200\nD. 1400\n\n题18：若采用后退N帧ARQ协议进行流量控制，帧编号字段为7位，则发送窗口的最大长度为____。\nA. 7\nB. 8\nC. 127\nD. 128"
+    },
+    {
+      "id": "zh_long_07",
+      "domain": "zh_long",
+      "source": "ceval_val_college_economics",
+      "orig_id": "college_economics_0..17",
+      "prompt": "下面是一组关于「college_economics」领域的中文专业知识题库材料（共 18 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：在完全竞争厂商的短期均衡产量上，AR小于SAC但大于AVC，则厂商____\nA. 亏损，立即停产\nB. 亏损，但应继续生产\nC. 亏损，生产或不生产都可以\nD. 获得正常利润，继续生产\n\n题1：在一般情况下，供给曲线____\nA. 向右上方倾斜\nB. 向右下方倾斜\nC. 斜率为正\nD. 斜率为负\n\n题2：无差异曲线上任一点斜率的绝对值代表了____\nA. 消费者为了提高效用而获得另一些商品时愿意放弃的某一种商品的数量\nB. 消费者花在各种商品上的货币总值\nC. 两种商品的价格的价格比率\nD. 在确保消费者效用不变的情况下，一种商品和另一种商品的交换比率\n\n题3：若供给曲线上每一点的点弹性都等于1，则供给曲线只能是一条____\nA. 过原点的45线\nB. 过原点的直线\nC. 平行于横轴的直线\nD. 垂直于横轴的直线\n\n题4：技术进步一般会导致____\nA. 供给曲线右移\nB. 供给量沿着供给曲线减少\nC. 一个人增加他所消费的所有商品的数量\nD. 供给量沿着供给曲线增加\n\n题5：兰德只买激光唱片和棒棒糖，他有固定收入，不能借钱，当他沿着预算约束移动时____\nA. 激光唱片的价格在改变，而其收入和棒棒糖的价格不变\nB. 棒棒糖的价格在改变，而其收入和激光唱片的价格不变\nC. 激光唱片和棒棒糖的价格在改变，而其收入不变\nD. 激光唱片和棒棒糖的价格及其收入都不变\n\n题6：关于宏观经济政策的选择，下列说法中错误的是____。\nA. 当经济陷入流动性陷阱时，建议采用财政政策而非货币政策\nB. 当挤出效应很明显时，采取货币政策更能够成功\nC. 在古典世界里，应该采用货币政策而不是财政政策\nD. 在古典世界里，给定的货币数量的变化对收入水平的影响最小\n\n题7：长期平均成本曲线呈U形的原因在于____\nA. 边际效用递减规律\nB. 边际生产力递减规律\nC. 生产由规模经济向规模不经济变动\nD. 生产的一般规律\n\n题8：劳动市场上存在三个工人，每人的保留工资分别为2000元/月、1800元/月、1500元/月，并且在劳动市场上三人的要求工资均为保留工资。如果厂商同时雇佣这三个人，月工资为2000元/月。这三个工人能得到的经济租为____元。\nA. 0、200、500\nB. 均为500\nC. 均为200\nD. 均为0\n\n题9：下列哪一项不列入国内生产总值的核算？____\nA. 出口到国外的一批货物\nB. 经纪人为一座旧房买卖收取的一笔佣金\nC. 政府给贫困家庭发放的一笔救济金\nD. 保险公司收到一笔家庭财产保险\n\n题10：如果某一种商品的价格下跌10%,由此导致人们用于购买该商品的货币支出增加5%,则需求曲线在这一区域内的需求价格弹性为____\nA. 富有弹性\nB. 完全无弹性\nC. 缺乏弹性，但不是完全无弹性\nD. 具有单位弹性\n\n题11：当两种商品中一种商品的价格发生变动时，这两种商品的需求量都同时增加或减少，则这两种商品的需求交叉价格弹性为____\nA. 正值\nB. 负值\nC. 0\nD. 1\n\n题12：社会技术进步导致部分人不适应工作岗位要求，由此产生的失业属于____。\nA. 自愿性失业\nB. 结构性失业\nC. 需求不足的失业\nD. 摩擦性失业\n\n题13：科斯定理假设交易成本为____\nA. 0\nB. 1\nC. 大于1\nD. 大于0小于1\n\n题14：供给的增加会降低价格，除非____。\nA. 供给是完全无弹性的\nB. 需求是完全有弹性的\nC. 需求量增加\nD. 需求高度缺乏弹性\n\n题15：根据费雪的消费理论，如果实际利率为正，那么____。\nA. 用第一期的收入衡量的第二期消费成本低于同等数量的第一期消费\nB. 第二期的收入比第一期的同等数量的收入值得更多\nC. 消费者将不愿借钱，从而其第一期的消费小于第一期的收入\nD. A、B、C均正确\n\n题16：劳动力参与率反映的是____。\nA. 成年劳动力占成年人口的比率\nB. 成年人就业比率\nC. 劳动力就业比率\nD. 劳动力就业比率与失业比率之和\n\n题17：财政政策和货币政策的有效性在很大程度上取决于____。\nA. 决策人的意愿\nB. IS和LM曲线的交点\nC. IS和LM曲线的斜率\nD. 货币供应量"
+    },
+    {
+      "id": "zh_long_08",
+      "domain": "zh_long",
+      "source": "ceval_val_education_science",
+      "orig_id": "education_science_0..23",
+      "prompt": "下面是一组关于「education_science」领域的中文专业知识题库材料（共 24 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：____是高等学校的中心工作，是实现一定的教育目的和人才培养目标的基本途径。\nA. 管理\nB. 教学\nC. 课程\nD. 科研\n\n题1：依活动过程的特点，可以将动机分为____。\nA. 交往动机和威信动机\nB. 社会动机和局部动机\nC. 外部动机和内部动机\nD. 近景动机和远景动机\n\n题2：把多种学科的相关内容融合在一起，构成新的课程，这是____\nA. 活动课程\nB. 综合课程\nC. 学科课程\nD. 必修课程\n\n题3：根据学习动机的社会意义，可以把学习动机分为____。\nA. 社会动机与个人动机\nB. 工作动机与提高动机\nC. 高尚动机与低级动机\nD. 交往动机与荣誉动机\n\n题4：现代学位制度确立的标志是德国柏林大学创设的____。\nA. 文学博士学位\nB. 医学博士学位\nC. 理学博士学位\nD. 哲学博士学位\n\n题5：严复提倡的三育论不包括____。\nA. 智育\nB. 体育\nC. 德育\nD. 美育\n\n题6：班级里的小集团属于____。\nA. 联合群体\nB. 正式群体\nC. 松散群体\nD. 非正式群体\n\n题7：整个社会实践活动过程中，____得到充分体现。\nA. 教师的主体性\nB. 学生的主体性\nC. 教师的指导作用\nD. 活动的灵活性\n\n题8：个体品德的核心部分是____。\nA. 道德认知\nB. 道德观念\nC. 道德情感\nD. 道德行为\n\n题9：对有关历史生活的领会，不能缺少____。\nA. 言语直观\nB. 形象直观\nC. 感知直观\nD. 表象直观\n\n题10：实验研究的情境和被试的代表性主要影响实验的____。\nA. 内在效度\nB. 外在效度\nC. 难度\nD. 区分度\n\n题11：教育心理学研究的根本任务在于____。\nA. 研究心理现象\nB. 对心理进行测量\nC. 获取心理数据，区分心理高下\nD. 研究、揭示教育过程中学生学习的性质、特点等\n\n题12：北京大学的前身是____。\nA. 京师大学堂\nB. 京师同文馆\nC. 天津中西学堂\nD. 时务学堂\n\n题13：罗杰斯提出的学习动机理论是____。\nA. 需要层次论\nB. 强化理论\nC. 自我效能感理论\nD. 自由学习理论\n\n题14：以下关于迁移的理解中，错误的是____。\nA. 从一般平行四边形有关内容的掌握影响菱形的学习，属于自上而下的垂直迁移\nB. 在同化迁移中，原有认知结构在迁移中不发生实质性改变，只得到某种充实\nC. 处于同一概括水平的经验之间的相互影响是垂直迁移\nD. 定势迁移的影响表现为促进和阻碍\n\n题15：明确提出教育目的是为“完满的生活”做准备的教育家是____\nA. 杜威\nB. 斯宾塞\nC. 陶行知\nD. 陈鹤琴\n\n题16：通过学习而形成的合乎法则的心智活动方式即是____。\nA. 智力技能\nB. 知识迁移\nC. 智力\nD. 思维程序\n\n题17：19世纪，美国中等教育最主要的形式是____。\nA. 文科中学\nB. 文实中学\nC. 公立中学\nD. 文法学校\n\n题18：下列选项中，属于《中华人民共和国教师法》明确规定的教师专业权利的是____\nA. 指导学生学习与发展的权利\nB. 对学校进行管理与领导的权利\nC. 选择教材教法开展教学工作的权利\nD. 检查与评价学生品行、学业、身体的权利\n\n题19：有学者强调，教育要根据一个民族固有的特征来定，这种观点体现了____\nA. 生产力对教育的影响和制约\nB. 政治制度对教育的影响和制约\nC. 文化对教育的影响和制约\nD. 经济制度对教育的影响和制约\n\n题20：教师教学反思的成分不包括____。\nA. 认知成分\nB. 思维成分\nC. 批判成分\nD. 教师的陈述\n\n题21：下列不属于教育科学研究方法论原则的是____。\nA. 理论联系实际\nB. 注意理论的层次性\nC. 加强综合研究\nD. 改进研究的效率\n\n题22：“天将降大任于斯人也，必先苦其心志，劳其筋骨，饿其体肤，空乏其身，行拂乱其所为，所以动心忍性，增益其所不能。”体现的德育方法是____\nA. 说服教育\nB. 榜样示范\nC. 情感陶冶\nD. 实际锻炼\n\n题23：在德育过程中，只看到学生差的地方，认为其无可救药，这违背了德育的____原则。\nA. 知行统一\nB. 严格要求与尊重信任相结合\nC. 照顾年龄特点与照顾个别特点相结合\nD. 发挥积极因素与克服消极因素相结合"
+    },
+    {
+      "id": "zh_long_09",
+      "domain": "zh_long",
+      "source": "ceval_val_accountant",
+      "orig_id": "accountant_0..11",
+      "prompt": "下面是一组关于「accountant」领域的中文专业知识题库材料（共 12 道题）。请先用中文系统梳理这些材料涉及的核心概念与知识脉络，再逐题给出简要解析与最终选项：\n\n题0：下列关于税法基本原则的表述中，不正确的是____。\nA. 税收法定原则包括税收要件法定原则和税务合法性原则\nB. 税收公平原则源于法律上的平等性原则\nC. 税收效率原则包含经济效率和行政效率两个方面\nD. 税务机关按法定程序依法征税，可以自由做出减征、停征或免征税款的决定\n\n题1：甲公司是国内一家领先的新媒体、通信及移动增值服务公司，由于遭受世界金融危机，甲公司经济利润严重下滑，经营面临困境，但为了稳定职工队伍，公司并未进行裁员，而是实行高层管理人员减薪措施。甲公司此举采用的收缩战略方式是____。\nA. 转向战略\nB. 放弃战略\nC. 紧缩与集中战略\nD. 稳定战略\n\n题2：根据我国《印花税暂行条例》的规定，下列各项中，属于印花税的纳税人的是____。\nA. 合同的证人\nB. 合同的担保人\nC. 合同的鉴定人\nD. 合同的当事人\n\n题3：税务行政复议的申请人可以在得知税务机关作出具体行政行为之日起____日内提出行政复议申请。\nA. 60\nB. 30\nC. 7\nD. 3\n\n题4：关于战略管理表述错误的是____。\nA. 是一个循环往复的过程\nB. 需要修正原来的分析、选择与实施工作\nC. 是一次性的工作\nD. 要不断监控和评价战略的实施过程\n\n题5：宏远海运公司为了加强对损失事件的管理成立了一家附属机构，其职责是用母公司提供的资金建立损失储备金，并为母公司提供保险。宏远海运公司管理损失的方法是____。\nA. 专业自保\nB. 保险\nC. 损失融资\nD. 风险成本\n\n题6：下列企业采用的成长型战略中，属于多元化战略的是____。\nA. 甲碳酸饮料生产企业通过按季更换饮料包装、在各传统节日期间附赠小包装饮料等方式增加市场份额\nB. 乙汽车制造企业开始将其原在国内生产销售的小型客车出口到南美地区\nC. 丙洗衣粉生产企业通过自行研发，开始生产销售具有不同功效的洗发水\nD. 丁酸奶生产企业新开发出一种凝固型酸奶，并将其推向市场\n\n题7：某企业2016年初拥有土地2万平方米，包括厂区内托儿所占地0.1万平方米，无偿提供给公安局使用土地0.3万平方米，厂区内绿化用地0.4万平方米。5月该企业购买一块土地使用权(非耕地)用于厂房扩建，占地面积为2.4万平方米，合同规定，5月支付土地价款并交付土地。该企业所在地区城镇土地使用税年税额为10元/平方米，该企业2016年应缴纳城镇土地使用税____万元。\nA. 26\nB. 36\nC. 30\nD. 44\n\n题8：注册会计师在出具审计报告时，存在以下事项，其中不正确的是____。\nA. 审计报告采用书面形式\nB. 审计报告由不是注册会计师的项目经理签字盖章\nC. 审计报告应当具有标题，统一规范为“审计报告”\nD. 审计报告应当按照审计业务约定的要求载明收件人\n\n题9：下列关于预付卡的表述中，不正确的是____。\nA. 记名预付卡可挂失，可赎回，不得设置有效期\nB. 不记名预付卡一般不挂失，不赎回\nC. 预付卡可以具有透支功能\nD. 不记名预付卡有效期不得低于3年\n\n题10：下列各项中，不属于注册会计师职业道德守则禁止的商业关系的是____。\nA. 审计项目组成员按照正常的商业程序从审计客户购买无论从金额还是从性质的角度考虑均不重大或特殊的商品或服务\nB. 按照协议，将会计师事务所的产品或服务与客户的产品或服务结合在一起，并以双方名义捆绑销售\nC. 按照协议，会计师事务所销售或推广客户的产品或服务\nD. 按照协议，客户销售或推广会计师事务所的产品或服务\n\n题11：注册会计师甲选择了A公司2017年整个会计期间的会计分录和其他调整进行会计分录测试时，在确定对总体完整性时执行了下列程序中不恰当的是____。\nA. 从被审计单位会计信息系统中导出所有待测试会计分录和其他调整，并将总账与财务报表核对，以检查是否存在其他调整\nB. 加计从会计信息系统中导出的所有会计分录和其他调整中的本期发生额，与科目余额表中的各科目本期发生额核对相符\nC. 将系统生成的重要账户余额与明细账和总账及科目余额表中的余额核对，测试计算准确性\nD. 检查所有结账前作出的与本期财务报表有关的会计分录和其他调整，测试其完整性"
+    }
+  ]
+}

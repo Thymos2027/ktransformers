@@ -1,6 +1,19 @@
 # taishan 研究状态
 
-更新：2026-12-14（北京时间）。最新工作见下节；后文保留历史判断和归档表，其“当前”仅代表当时状态。总路线图见[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)，执行顺序与验收口径见[研究计划](RESEARCH_PLAN.md)，成果边界见[阶段成果](RESEARCH_OUTCOMES.md)。
+更新：2026-12-25（北京时间，**TaiShan 实机研究阶段正式收官**）。全部 P0 与轻量 P1-D 实机实验已 100% 完成并本地取回校验（NPU 2 & NPU 5 均已清理空闲），无在跑后台任务；后文保留历史判断和归档记录。完整收官复盘见 [TAISHAN_CLOSEOUT_2026-12-24.md](TAISHAN_CLOSEOUT_2026-12-24.md)，总成果边界见 [阶段成果](RESEARCH_OUTCOMES.md)，全量资料见 [面试原始资料全书](../PROJECT1_INTERVIEW_SOURCEBOOK.md)。
+
+## 2026-12-25：TaiShan 交机前全部收尾实验（TP1 修复 + P0-A + P0-C + P1-D）100% 闭环
+
+1. **轻量 P1-D（[报告](2026-12-25-taishan-p1d-longctx-oob/REVIEW.md)，`p1d-longctx-oob-20261225-094327`，15/15 SHA-256，`graphF=0`）**：
+   - **Arm 1（单请求图外 `3 ms` 黑盒拆解）**：残差 `0.001 ms` 实锤 `NPUGraphRunner.load_batch()` 独占 **`2.913 ms`（占全部图外开销 `98.4%`）**，根因是 `ascend_dsv4_backend.py:1371` 的 `positions_last[should_compress]` 触发同步 `nonzero` D2H 拖停 Host `22.3 ms` + 约 25 个图外 eager 页表/压缩元数据算子；采样（`0.020 ms`）与 HTTP/SSE（`+0.031 ms`）近乎零开销。
+   - **Arm 2（`Arm 5A-Full` 满血 `4K–64K` 长上下文阶梯）**：单一容器（`K=160 + Prefill v6 + Cut #1–#4B + MTP2, CTX=65536, MAX_TOTAL=147456, CHUNK=8192`）连续通过 `4K/16K/32K/48K/64K` 10 轮实测——`4K` `2.61 s / 43.99 tok/s`、`16K` `7.04 s / 42.30 tok/s`、`32K` `15.92 s / 40.48 tok/s`、`48K` `23.32 s / 41.09 tok/s`、**`64K` `34.00 s / 41.25 tok/s`（`+30.1%` vs 12-11 `W8A8 K=32`）**；**10/10 口令召回、5/5 重复 Bit-Exact、0 卡顿（`max_gap ≤ 95 ms`）、峰值 HBM `62.6 GiB`（余 `1.4 GiB/卡`）**。
+2. **P0-C（[报告](2026-12-25-taishan-p0c-generalization-ablation/REVIEW.md)，`p0c-gen-20261225-070112`，34/34 SHA-256，`5,078/5,078` 图重放）**：
+   - **4 域未见热点泛化（40 条 0% 重叠真实请求）**：`TP2 K=160` 命中 `code 89.7% / math 86.6% / chat 83.5% / zh_long 77.9%`（解码差距仅 `-1.8%`），证实 `K=160` 具备域外鲁棒缓冲作用；深层 `L35/39/42` 域分化最显著。
+   - **零重拟合 `Σ p(m)·T(m)` 性能模型**：汇总 `TP2` 全 5 组 `N=104` 次运行（命中率 `22%–92%`），MAE 从均值插值 `0.643 ms` 降至 **`0.346 ms`（`r=0.9807`）**；`zh_long` 误差降 `3.85×`、`TP1 K=72` 降 `2.76×`。
+   - **W8→W4 五档因果消融（严格同 16 条 B1 + 同 `mix` 稳态并发）**：热点排布（`A→B`）贡献 B1 `+8.6%` / B4 `+21.4%` / B8 `+24.2%`；**纯 W4A8 算子（`B→C`）仅 `+0.4%–0.8%`**；容量扩容（`C→E`, `K64→160`）贡献 B1 `+7.8%` / B4 **`+40.8%`** / B8 **`+66.8%`**，彻底闭环因果链。
+3. **P0-A（[报告](2026-12-24-taishan-tp2-p0a-final/REVIEW.md)，`tp2-w4a8-20261224-235344-p0a`，35/35 SHA-256）**：`Arm 5-Full` vs `Arm 4` `16/16` Bit-Exact、6/6 Sanity PASS、GPQA-198 Non-Think `143/198 = 72.22%`（`p=0.3438`）；四轮 ABBA 确立双卡最终选型（`B=1` 用 `Arm 5A-Full` MTP2 `42–45 tok/s` 零卡顿；`B=4/8` 用 `Arm 5B-Full` No-MTP 零停顿且 `B=8 168–171 tok/s` 胜出）。
+4. **TP1 W4A8 RoPE 修复（[报告](2026-12-24-taishan-tp1-rope-fix/REVIEW.md)）与 W4A8 15 组协同分流（[R3 报告](2026-12-24-taishan-w4a8-balance/REVIEW-R3.md)）**：修复 `MAX_M=8` 静默跳过后单卡满血终版达 `4K TTFT 6.54 s` / `Decode 30.12–30.44 tok/s`（0 复读）；15 组并发分流证实最优 CPU 分担数按 `B1(2:4) → B4(1:5) → B8(0:6)` 右移。
+5. **交机前待办（纯运维/备份，无需再跑实验）**：2026-12-30 前核对本地归档与 `taishan` 远端 17 GB 镜像/源码快照备份，并在交机前完成远端个人临时目录清理。
 
 ## 2026-12-14 上午：完成 TaiShan 裸金属 PCIe Gen4 ×16 与 HBM D2D 带宽基准表（单卡 H2D `25.67` / D2H `28.13` / 双卡并发 H2D `50.60 GB/s` / HBM D2D `1.31 TB/s` 读写）
 

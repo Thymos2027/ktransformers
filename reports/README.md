@@ -1,5 +1,9 @@
 # taishan 研究与实验报告
 
+**2026-12-24～25 收尾闭环（P0 + P1-D 全量完成）**　[项目时间线与交机安排](TAISHAN_CLOSEOUT_2026-12-24.md) · [P1-D：图外 3ms 黑盒拆解 + Arm 5A-Full 4K–64K 长上下文](2026-12-25-taishan-p1d-longctx-oob/REVIEW.md) · [P0-C：4 域热点泛化、零重拟合模型与 W8→W4 五档因果拆解](2026-12-25-taishan-p0c-generalization-ablation/REVIEW.md) · [P0-A：双卡 Arm 5-Full 确定性、GPQA-198 质量与四轮 ABBA](2026-12-24-taishan-tp2-p0a-final/REVIEW.md) · [TP1 W4A8 短输入复读根因与修复验证](2026-12-24-taishan-tp1-rope-fix/REVIEW.md) · [W4A8 并发分流（15/15 组完成）](2026-12-24-taishan-w4a8-balance/REVIEW-R3.md)
+
+## 2026-11-27 阶段记录
+
 更新：2026-11-27（北京时间）。本目录记录鲲鹏 920 + Ascend 910B 上的 KTransformers（KT）与 SGLang 联合验证。各报告中的“当前”只代表记录时的状态；服务是否仍在运行需要另行核查。
 
 当前主线已更新为**面向 DeepSeek-V4-Flash 的源码级性能优化路线**（[源码级性能优化路线图](OPTIMIZATION_ROADMAP.md)）：已完成 **Step 0 关键路径耗时饼图诊断**（[REVIEW.md](2026-11-27-taishan-step0-critical-path/REVIEW.md)），实测拆清 Prefill（93%+ 耗在 H2D/AscendC/转置/NZ）与 Decode（CPU 纯计算 15.1–16.5 ms、回调桥接 5.6–5.8 ms、非回调 35.7–36.0 ms、每 miss 关键路径 ~98 μs）；下一步按数据推进 Prefill 流水线+融合转置、Decode C++ 回调底座、ARM64 MXFP4 多行核与[通用请求在线专家驻留（Strata 风格）](2026-11-27-taishan-generic-residency/README.md)。固定 f/r 仅归档为机制证据，不再作为优化主线。
