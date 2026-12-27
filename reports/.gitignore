@@ -3,7 +3,9 @@
 */.source-cache/
 */.validation/
 */mxfp4-kernel/
+_taishan-deploy-gaps-*/
 **/__pycache__/
 *.pyc
 *.log
+*.tar.gz
 background-launch*.json
